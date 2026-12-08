@@ -27,6 +27,7 @@ export function conflict(draft, group, option) {
 export function selectOption(draft, group, option) {
   const definition = findGroup(group);
   if (!definition?.options.some(item => item.id === option) || conflict(draft,group,option)) return false;
+  if (group==='subject') delete draft.direction;
   const previous = values(draft,group);
   if (previous.includes(option)) draft.options[group] = previous.filter(item => item !== option);
   else draft.options[group] = definition.multiple ? [...previous,option] : [option];
@@ -61,7 +62,7 @@ export function buildPrompt(mode, draft, lang = 'ru') {
   const hasOptions = [...available, ...allGroups.filter(group => ['lens','aperture'].includes(group.id))].some(group => values(draft,group.id).length);
   if (!hasText && !hasOptions && !draft.references.length && !(mode==='creator' && (profiles[draft.direction] || deliverables[draft.deliverable]))) return '';
   result.push((mode === 'editor' ? heading.edit : heading.create)+'.');
-  add(heading.brief,[field('brief')]);
+  add(heading.brief,[...(mode==='creator'?prompts('subject'):[]),field('brief')]);
   if (mode === 'editor') {
     add(heading.change,prompts('depth','changes'));
     add(heading.preserve,prompts('protect'));
@@ -69,7 +70,7 @@ export function buildPrompt(mode, draft, lang = 'ru') {
       en?'Compare the result with the source at the same scale. Check edited boundaries for halos, repeated textures and inconsistent grain. Keep unaffected details intact unless a selected operation requires a change':'Сверь результат с исходником в одном масштабе. На границах правки проверь ореолы, повторы фактуры и неоднородность зерна. Сохрани детали вне области изменений, если выбранная операция не требует их менять'
     ]);
   } else {
-    add(heading.concept,[field('concept')]);
+    add(heading.concept,[...prompts('idea'),field('concept')]);
     const delivery = deliverables[draft.deliverable];
     if (delivery) add(en?'Intended use':'Назначение кадра',[delivery[en?'enText':'ruText']]);
     const profile = profiles[directionFor(draft)];
@@ -91,7 +92,7 @@ export function buildPrompt(mode, draft, lang = 'ru') {
     style:'Возьми из стилевого референса тон и визуальную подачу, сохрани собственный объект'
   };
   add(heading.reference,draft.references.map(reference => references[reference.role] || references.style));
-  add(heading.avoid,[field('exclusions')]);
+  add(heading.avoid,[...(mode==='creator'?prompts('limits'):[]),field('exclusions')]);
   return result.join('\n\n');
 }
 

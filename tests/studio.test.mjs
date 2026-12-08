@@ -119,3 +119,12 @@ test('production direction follows the subject, allows override and stays out of
   assert.doesNotMatch(buildPrompt('creator',draft),/Исполнение:/);
   assert.doesNotMatch(buildPrompt('editor',draft),/Исполнение:/);
 });
+
+test('visual choices alone produce a bilingual brief with subject, concept, light and constraints',()=>{
+  const draft=newDraft();
+  for(const [group,id] of [['subject','food'],['idea','moment'],['light','soft'],['limits','noType']]) assert.ok(selectOption(draft,group,id));
+  assert.match(buildPrompt('creator',draft),/Свежеприготовленное блюдо/);
+  const prompt=buildPrompt('creator',draft,'en');
+  for(const phrase of ['Freshly prepared dish','candid moment','diffused','Omit lettering']) assert.ok(prompt.includes(phrase));
+  assert.doesNotMatch(prompt,/car body|wheel|Automobile/i);
+});

@@ -2,6 +2,27 @@ const option = (id, ru, en, image, description, use, promptRu, promptEn) =>
   ({ id, ru, en, image, description, use, promptRu, promptEn });
 
 export const creator = [
+  { id:'subject', ru:'Что в кадре', en:'Subject', options:[
+    option('person','Человек','Portrait','person','Один человек в центре истории.','Для портрета, обложки или личного бренда.','Портрет человека с естественной мимикой и индивидуальными чертами лица','Portrait of a person with a natural expression and distinctive facial features'),
+    option('food','Еда','Food','food','Блюдо крупным планом.','Для меню, рецепта или гастрономической рекламы.','Свежеприготовленное блюдо, с акцентом на фактуру ингредиентов и подачу','Freshly prepared dish with emphasis on ingredient texture and plating'),
+    option('object','Предмет','Object','object','Отдельный предмет с читаемым силуэтом.','Для упаковки, каталога или предметного постера.','Предмет с выразительным силуэтом, достоверной формой и материалом','A physical object with a distinctive silhouette, credible shape and material'),
+    option('place','Интерьер','Interior','room','Комната с видимой глубиной.','Для архитектурной и интерьерной съёмки.','Интерьер с согласованной перспективой, предметами обстановки и ощущением масштаба','Interior with coherent perspective, furnishings and a clear sense of scale'),
+    option('land','Пейзаж','Landscape','land','Природная сцена с несколькими планами.','Для атмосферной иллюстрации или обложки.','Природный пейзаж с пространственным разделением ближнего и дальнего планов','Natural landscape with distinct foreground and background planes'),
+    option('form','Абстрактная форма','Abstract form','form','Свободная форма и игра объёмов.','Для музыкальных обложек и концептуальных плакатов.','Абстрактная объёмная форма с выразительным ритмом линий и пустот','Abstract dimensional form with a deliberate rhythm of lines and voids'),
+    option('vehicle','Транспорт','Vehicle','automotive','Машина как главный объект.','Для транспортного плаката или объявления.','Автомобиль с правдоподобной геометрией кузова и колёс','Automobile with physically credible bodywork and wheel geometry')
+  ]},
+  { id:'idea',ru:'Концепция',en:'Creative concept',options:[
+    option('hero','Главный герой','Hero shot','ruby','Всё внимание сразу получает один объект.','Для презентации, постера или рекламы.','Построй кадр вокруг одного главного героя; подчиняй вторичные элементы его силуэту','Build the frame around one hero subject and subordinate supporting elements to its silhouette'),
+    option('moment','Момент из жизни','Slice of life','person','Кадр выглядит как наблюдение за происходящим.','Для естественной редакционной или лайфстайл-серии.','Передай ощущение пойманного момента через естественные следы действия в окружении','Convey a candid moment through believable traces of activity in the surroundings'),
+    option('detail','История в детали','Detail study','food','Одна деталь раскрывает характер целого.','Чтобы показать фактуру, ингредиент или мастерство исполнения.','Сосредоточь внимание на одной характерной детали; оставь фрагмент окружающей формы для контекста','Focus attention on one defining detail and retain a fragment of the surrounding form for context'),
+    option('surreal','Неожиданное сочетание','Surreal juxtaposition','form','Знакомый объект попадает в необычную ситуацию.','Для концептуальной рекламы и обложек.','Создай один визуальный парадокс через неожиданный масштаб или соседство элементов; сохрани внутреннюю логику освещения','Create one visual paradox through unexpected scale or juxtaposition, maintaining internally consistent lighting'),
+    option('atmosphere','Атмосфера места','Sense of place','land','Окружение рассказывает историю.','Для путешествий, интерьеров и эмоциональных серий.','Расскажи историю через окружение: соедини ближний план и дальнюю среду повторяющейся формой или цветом','Tell the story through setting: connect foreground and distance with a recurring shape or color')
+  ]},
+  {id:'limits',ru:'Ограничения',en:'Constraints',multiple:true,options:[
+    option('noType','Без надписей','No lettering','minimal','Чистое изображение без типографики.','Когда текст будет добавлен при вёрстке.','Исключи надписи, подписи и водяные знаки','Omit lettering, captions and watermarks'),
+    option('noProps','Без лишнего реквизита','No extra props','object','В кадре остаются только необходимые элементы.','Для чистой предметной и графической композиции.','Исключи декоративный реквизит, не связанный с выбранной концепцией','Omit decorative props unrelated to the chosen concept'),
+    option('noBrand','Без брендинга','Unbranded','form','Нейтральная подача без фирменных знаков.','Для универсальных иллюстраций.','Исключи узнаваемые логотипы и товарные знаки','Exclude recognizable logos and trademarks')
+  ]},
   { id:'style', ru:'Стиль', en:'Style', options:[
     option('cinema','Кинематографичный','Cinematic','cinema','Кадр с выразительным светом и глубиной.','Для продуктовых постеров и атмосферных кампаний.','Кинематографичная подача с тональным разделением объекта и фона','Cinematic treatment with clear tonal separation between the subject and background'),
     option('editorial','Редакционный','Editorial','editorial','Естественные фактуры, сдержанные тона и журнальный ритм.','Для косметики, моды и предметов интерьера.','Редакционная эстетика с тактильными фактурами','Editorial styling with tactile surfaces'),

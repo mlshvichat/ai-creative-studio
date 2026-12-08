@@ -1,4 +1,3 @@
-import { profiles, deliverables } from './direction.mjs';
 import { allGroups, creator, editor, optics, paletteOptions } from './catalog.mjs';
 import { buildPrompt, conflict, exampleDraft, newDraft, selectOption } from './engine.mjs';
 import { makeId, repository } from './storage.mjs';
@@ -44,7 +43,7 @@ const modal = document.querySelector('#dialog');
 const allowed = Object.keys(sections);
 const route = () => allowed.find(id => id === new URLSearchParams(location.hash.slice(1)).get('studio')) || 'creator';
 let view = route();
-let activeGroup = {creator:'style',editor:'changes',camera:'camera'};
+let activeGroup = {creator:'subject',editor:'changes',camera:'camera'};
 let libraryFilter = 'saved';
 let menuOpen = false;
 let timer;
@@ -135,15 +134,25 @@ function languagePicker() {
 function promptPanel() {
   return '<aside class="prompt-panel" id="prompt-panel"><div class="prompt-head"><span class="prompt-symbol">'+icon('spark')+'</span><div><h2>Готовый промпт</h2><p>Обновляется при изменениях</p></div></div>'+languagePicker()+'<div id="prompt-content"></div><div class="prompt-actions"><button class="button primary" data-action="copy">'+icon('copy')+' Копировать промпт</button><button class="button outline" data-action="save">'+icon('save')+' Сохранить проект</button><button class="button export-prompt" data-action="export-prompt">Скачать промпт · TXT</button></div></aside>';
 }
-function directionPanel() {
-  const current = draft().direction || 'auto';
-  return '<section class="direction-desk"><div class="section-heading"><div><h2>Постановка съёмки</h2><p>Выбери специализацию, чтобы задать критерии качества кадра.</p></div></div><div class="profile-grid">'+Object.entries(profiles).map(([key,profile])=>'<button class="profile" data-action="direction" data-id="'+key+'" aria-pressed="'+(current===key)+'">'+optionImage(profile.image)+'<span><small>'+profile.en+'</small><strong>'+profile.label+'</strong></span></button>').join('')+'</div><div class="direction-controls">'+[['auto','По брифу'],['manual','Только мои настройки']].map(([key,label])=>'<button class="tab '+(current===key?'active':'')+'" data-action="direction" data-id="'+key+'" aria-pressed="'+(current===key)+'">'+label+'</button>').join('')+'</div><label class="field"><span>Назначение кадра · Deliverable</span><select data-field="deliverable" data-target="draft"><option value="">Из моего брифа</option>'+Object.entries(deliverables).map(([key,item])=>'<option value="'+key+'" '+(draft().deliverable===key?'selected':'')+'>'+item.label+' · '+item.en+'</option>').join('')+'</select></label></section>';
-}
+const shotSteps = ['subject','idea','style','light','camera','composition','palette','scene','surface','mood','effects','lens','aperture','format','limits'];
 function builder() {
-  const groups = view==='creator' ? [...creator,...optics] : editor;
-  const group = groupById(activeGroup[view]);
-  const selections = draft().options[group.id] || [];
-  return '<div class="work-grid"><div class="main-column">'+hero()+(view==='creator'?directionPanel():'')+'<section class="directions"><div class="section-heading"><div><h2>'+(view==='creator'?'Визуальное направление':'Параметры редактирования')+'</h2><p>Сравни примеры перед выбором</p></div><span class="count">'+groups.length+' параметров</span></div>'+tabs(groups,group.id)+cards(group,selections,view)+(view==='editor'?'<p class="muted conflict-help">Если варианты конфликтуют, сначала сними текущий выбор. Точечная правка ограничена выбранной областью.</p>':'')+'</section>'+details()+'</div>'+promptPanel()+'</div>';
+  if (view==='editor') {
+    const group=groupById(activeGroup.editor);
+    return '<div class="work-grid"><div class="main-column">'+hero()+'<section class="directions"><h2>Параметры редактирования</h2>'+tabs(editor,group.id)+cards(group,draft().options[group.id]||[],view)+'</section>'+details()+'</div>'+promptPanel()+'</div>';
+  }
+  const groups=shotSteps.map(groupById);
+  const index=Math.max(0,shotSteps.indexOf(activeGroup.creator));
+  const group=groups[index];
+  const previous=groups[index-1];
+  const next=groups[index+1];
+  const choices=group.options.filter(item=>(draft().options[group.id]||[]).includes(item.id)).map(item=>item.ru);
+  return '<div class="work-grid"><div class="main-column"><section class="directions guided"><div class="section-heading"><div><h1>Собери свой кадр</h1><p>Выбирай по картинкам. Любой шаг можно пропустить.</p></div></div><label class="field"><span>Шаг '+(index+1)+' из '+groups.length+'</span><select id="shot-step" aria-label="Перейти к параметру">'+groups.map((item,i)=>'<option value="'+item.id+'" '+(item===group?'selected':'')+'>'+(i+1)+'. '+item.ru+((draft().options[item.id]||[]).length?' ✓':'')+'</option>').join('')+'</select></label><h2>'+group.ru+'</h2>'+cards(group,choices.length?draft().options[group.id]:[],view)+'<div class="step-footer">'+(previous?'<button class="button outline" data-action="step" data-id="'+previous.id+'">Назад</button>':'')+(next?'<button class="button primary" data-action="step" data-id="'+next.id+'">'+(choices.length?'Далее':'Пропустить')+' · '+next.ru+' '+icon('arrow')+'</button>':'<button class="button primary" data-action="jump-prompt">К промпту '+icon('arrow')+'</button>')+'</div></section><details class="extra-brief"><summary>Свои уточнения и референсы · необязательно</summary>'+details()+'</details></div>'+promptPanel()+'</div>';
+}
+function showStep(id) {
+  if (!shotSteps.includes(id)) return;
+  activeGroup.creator=id;
+  render();
+  window.scrollTo(0,0);
 }
 const sectionIntro = (title,text) => '<div class="section-intro"><h1>'+title+'</h1><p>'+text+'</p></div>';
 function cameraView() {
@@ -346,7 +355,7 @@ async function action(event) {
         return;
       }
       state.drafts[view] = newDraft(); break;
-    case 'clear': state.drafts[view] = newDraft(); modal.close(); break;
+    case 'clear': if(view==='creator') activeGroup.creator='subject'; state.drafts[view] = newDraft(); modal.close(); break;
     case 'example':
       if (currentPrompt) {
         openDialog('<h2>Загрузить пример?</h2><p>Пример заменит текущий черновик.</p><div class="tag-list"><button class="button outline" data-action="close">Отмена</button><button class="button primary" data-action="load-example">Загрузить</button></div>');
@@ -354,7 +363,7 @@ async function action(event) {
       }
       state.drafts[view] = exampleDraft(view); break;
     case 'load-example': state.drafts[view] = exampleDraft(view); modal.close(); break;
-    case 'direction': draft().direction=id; break;
+    case 'step': showStep(id); return;
     case 'export-prompt': {
       if (!currentPrompt) return;
       const url = URL.createObjectURL(new Blob([currentPrompt],{type:'text/plain;charset=utf-8'}));
@@ -484,6 +493,7 @@ document.addEventListener('input',event=>{
 });
 document.addEventListener('change',event=>{
   const input=event.target;
+  if (input.id==='shot-step') { showStep(input.value); return; }
   if (input.dataset.reference) {
     const ref = draft().references.find(item=>item.id===input.dataset.reference);
     if (ref) ref.role = input.value;
