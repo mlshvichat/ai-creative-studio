@@ -107,3 +107,15 @@ test('Telegram adapter calls readiness, resizing, back and insets using the SDK 
   assert.deepEqual(calls.filter(value=>Array.isArray(value)),[['--tg-top','36px'],['--tg-right','0px'],['--tg-bottom','14px'],['--tg-left','0px']]);
   for (const name of ['Telegram','document','location']) delete globalThis[name];
 });
+
+test('production direction follows the subject, allows override and stays out of manual mode',()=>{
+  const draft = newDraft();
+  draft.brief='Рено Симбол на золотых дисках';
+  assert.match(buildPrompt('creator',draft),/перспективу дисков/);
+  draft.direction='product';
+  assert.match(buildPrompt('creator',draft,'en'),/material junctions/);
+  assert.doesNotMatch(buildPrompt('creator',draft),/перспективу дисков/);
+  draft.direction='manual';
+  assert.doesNotMatch(buildPrompt('creator',draft),/Исполнение:/);
+  assert.doesNotMatch(buildPrompt('editor',draft),/Исполнение:/);
+});

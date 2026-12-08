@@ -1,3 +1,4 @@
+import { directionFor, profiles, deliverables } from './direction.mjs';
 import { allGroups, creator, editor } from './catalog.mjs';
 
 export const newDraft = () => ({ brief:'', briefEn:'', concept:'', conceptEn:'', exclusions:'', exclusionsEn:'', references:[], options:{} });
@@ -58,18 +59,26 @@ export function buildPrompt(mode, draft, lang = 'ru') {
   const available = mode === 'editor' ? editor : creator;
   const hasText = ['brief','concept','exclusions'].some(field);
   const hasOptions = [...available, ...allGroups.filter(group => ['lens','aperture'].includes(group.id))].some(group => values(draft,group.id).length);
-  if (!hasText && !hasOptions && !draft.references.length) return '';
+  if (!hasText && !hasOptions && !draft.references.length && !(mode==='creator' && (profiles[draft.direction] || deliverables[draft.deliverable]))) return '';
   result.push((mode === 'editor' ? heading.edit : heading.create)+'.');
   add(heading.brief,[field('brief')]);
   if (mode === 'editor') {
     add(heading.change,prompts('depth','changes'));
     add(heading.preserve,prompts('protect'));
+    if (values(draft,'changes').length) add(en?'Retouch acceptance criteria':'Критерии готовности',[
+      en?'Compare the result with the source at the same scale. Check edited boundaries for halos, repeated textures and inconsistent grain. Keep unaffected details intact unless a selected operation requires a change':'Сверь результат с исходником в одном масштабе. На границах правки проверь ореолы, повторы фактуры и неоднородность зерна. Сохрани детали вне области изменений, если выбранная операция не требует их менять'
+    ]);
   } else {
     add(heading.concept,[field('concept')]);
+    const delivery = deliverables[draft.deliverable];
+    if (delivery) add(en?'Intended use':'Назначение кадра',[delivery[en?'enText':'ruText']]);
+    const profile = profiles[directionFor(draft)];
+    if (profile) add(en?'Subject fidelity':'Точность объекта',[profile.identity[Number(en)]]);
     add(heading.style,prompts('style','mood'));
     add(heading.camera,prompts('composition','camera','lens','aperture'));
     add(heading.light,prompts('light','palette'));
     add(heading.scene,prompts('scene','surface'));
+    if (profile) add(en?'Execution':'Исполнение',[profile.craft[Number(en)]]);
     add(heading.finish,prompts('effects','format'));
   }
   const references = en ? {

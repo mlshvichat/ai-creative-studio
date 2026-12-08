@@ -1,3 +1,4 @@
+import { profiles, deliverables } from './direction.mjs';
 import { allGroups, creator, editor, optics, paletteOptions } from './catalog.mjs';
 import { buildPrompt, conflict, exampleDraft, newDraft, selectOption } from './engine.mjs';
 import { makeId, repository } from './storage.mjs';
@@ -132,13 +133,17 @@ function languagePicker() {
   return '<div class="language-group" aria-label="Язык промпта"><button data-action="lang" data-id="ru" aria-pressed="'+(state.lang==='ru')+'">Русский</button><button data-action="lang" data-id="en" aria-pressed="'+(state.lang==='en')+'">English</button></div>';
 }
 function promptPanel() {
-  return '<aside class="prompt-panel" id="prompt-panel"><div class="prompt-head"><span class="prompt-symbol">'+icon('spark')+'</span><div><h2>Готовый промпт</h2><p>Обновляется при изменениях</p></div></div>'+languagePicker()+'<div id="prompt-content"></div><div class="prompt-actions"><button class="button primary" data-action="copy">'+icon('copy')+' Копировать промпт</button><button class="button outline" data-action="save">'+icon('save')+' Сохранить проект</button></div></aside>';
+  return '<aside class="prompt-panel" id="prompt-panel"><div class="prompt-head"><span class="prompt-symbol">'+icon('spark')+'</span><div><h2>Готовый промпт</h2><p>Обновляется при изменениях</p></div></div>'+languagePicker()+'<div id="prompt-content"></div><div class="prompt-actions"><button class="button primary" data-action="copy">'+icon('copy')+' Копировать промпт</button><button class="button outline" data-action="save">'+icon('save')+' Сохранить проект</button><button class="button export-prompt" data-action="export-prompt">Скачать промпт · TXT</button></div></aside>';
+}
+function directionPanel() {
+  const current = draft().direction || 'auto';
+  return '<section class="direction-desk"><div class="section-heading"><div><h2>Постановка съёмки</h2><p>Выбери специализацию, чтобы задать критерии качества кадра.</p></div></div><div class="profile-grid">'+Object.entries(profiles).map(([key,profile])=>'<button class="profile" data-action="direction" data-id="'+key+'" aria-pressed="'+(current===key)+'">'+optionImage(profile.image)+'<span><small>'+profile.en+'</small><strong>'+profile.label+'</strong></span></button>').join('')+'</div><div class="direction-controls">'+[['auto','По брифу'],['manual','Только мои настройки']].map(([key,label])=>'<button class="tab '+(current===key?'active':'')+'" data-action="direction" data-id="'+key+'" aria-pressed="'+(current===key)+'">'+label+'</button>').join('')+'</div><label class="field"><span>Назначение кадра · Deliverable</span><select data-field="deliverable" data-target="draft"><option value="">Из моего брифа</option>'+Object.entries(deliverables).map(([key,item])=>'<option value="'+key+'" '+(draft().deliverable===key?'selected':'')+'>'+item.label+' · '+item.en+'</option>').join('')+'</select></label></section>';
 }
 function builder() {
   const groups = view==='creator' ? [...creator,...optics] : editor;
   const group = groupById(activeGroup[view]);
   const selections = draft().options[group.id] || [];
-  return '<div class="work-grid"><div class="main-column">'+hero()+'<section class="directions"><div class="section-heading"><div><h2>'+(view==='creator'?'Визуальное направление':'Параметры редактирования')+'</h2><p>Сравни примеры перед выбором</p></div><span class="count">'+groups.length+' параметров</span></div>'+tabs(groups,group.id)+cards(group,selections,view)+(view==='editor'?'<p class="muted conflict-help">Если варианты конфликтуют, сначала сними текущий выбор. Точечная правка ограничена выбранной областью.</p>':'')+'</section>'+details()+'</div>'+promptPanel()+'</div>';
+  return '<div class="work-grid"><div class="main-column">'+hero()+(view==='creator'?directionPanel():'')+'<section class="directions"><div class="section-heading"><div><h2>'+(view==='creator'?'Визуальное направление':'Параметры редактирования')+'</h2><p>Сравни примеры перед выбором</p></div><span class="count">'+groups.length+' параметров</span></div>'+tabs(groups,group.id)+cards(group,selections,view)+(view==='editor'?'<p class="muted conflict-help">Если варианты конфликтуют, сначала сними текущий выбор. Точечная правка ограничена выбранной областью.</p>':'')+'</section>'+details()+'</div>'+promptPanel()+'</div>';
 }
 const sectionIntro = (title,text) => '<div class="section-intro"><h1>'+title+'</h1><p>'+text+'</p></div>';
 function cameraView() {
@@ -243,10 +248,16 @@ function refreshPrompt() {
   container.innerHTML = currentPrompt ?
     '<div class="prompt-text" tabindex="0" aria-label="Текст промпта">'+escape(currentPrompt)+'</div>' :
     '<div class="prompt-empty"><span>'+icon('spark')+'</span><strong>Здесь появится промпт</strong><p>Выбери параметры или добавь описание проекта.</p></div>';
-  for (const name of ['copy','save']) document.querySelector('[data-action="'+name+'"]').disabled = !currentPrompt;
+  for (const name of ['copy','save','export-prompt']) document.querySelector('[data-action="'+name+'"]').disabled = !currentPrompt;
 }
 const views = {creator:builder,editor:builder,moodboard,camera:cameraView,video:videoView,campaign:campaignView,library,academy};
+const promptVisibility = typeof IntersectionObserver==='function' ? new IntersectionObserver(entries=>{
+  const panel=document.querySelector('#prompt-panel');
+  const visible=entries.find(entry=>entry.target===panel);
+  if (visible) document.querySelector('.mobile-prompt')?.toggleAttribute('hidden',visible.isIntersecting);
+}) : null;
 function render({keepFocus=false}={}) {
+  promptVisibility?.disconnect();
   const focus = keepFocus ? document.activeElement?.dataset : null;
   shell.innerHTML = navigation()+(menuOpen?'<button class="menu-mask" data-action="menu" aria-label="Закрыть меню"></button>':'')+
     '<div class="page">'+header()+'<main id="workspace" tabindex="-1">'+views[view]()+'</main></div>';
@@ -254,6 +265,7 @@ function render({keepFocus=false}={}) {
     shell.querySelector('main').classList.add('has-prompt');
     shell.querySelector('main').insertAdjacentHTML('beforeend','<div class="mobile-prompt"><button class="button primary" data-action="jump-prompt">'+icon('spark')+' К промпту '+icon('arrow')+'</button></div>');
   }
+  if (document.querySelector('.mobile-prompt')) promptVisibility?.observe(document.querySelector('#prompt-panel'));
   telegram.back(view!=='creator');
   refreshPrompt();
   if (focus?.action) {
@@ -342,6 +354,19 @@ async function action(event) {
       }
       state.drafts[view] = exampleDraft(view); break;
     case 'load-example': state.drafts[view] = exampleDraft(view); modal.close(); break;
+    case 'direction': draft().direction=id; break;
+    case 'export-prompt': {
+      if (!currentPrompt) return;
+      const url = URL.createObjectURL(new Blob([currentPrompt],{type:'text/plain;charset=utf-8'}));
+      const link=document.createElement('a');
+      link.href=url;
+      link.download='creative-studio-'+view+'-'+state.lang+'.txt';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),30000);
+      return;
+    }
     case 'group': activeGroup[view] = id; render({keepFocus:true}); return;
     case 'lang': state.lang = id; break;
     case 'select':
