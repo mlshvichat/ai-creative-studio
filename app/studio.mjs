@@ -472,6 +472,12 @@ document.addEventListener('input',event=>{
   const {field,target} = input.dataset;
   if (!field) return;
   const model = target==='draft' ? draft() : state[target];
+  if (target==='draft' && ['brief','concept','exclusions'].includes(field) && model[field]!==input.value && model[field+'En']) {
+    model[field+'En']='';
+    const translation=document.querySelector('[data-field="'+field+'En"]');
+    if (translation) translation.value='';
+    notify('Бриф изменён. Английскую формулировку можно обновить в полях EN.');
+  }
   model[field] = input.value;
   save();
   refreshPrompt();
