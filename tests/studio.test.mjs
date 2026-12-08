@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict';
+import { access } from 'node:fs/promises';
+import test from 'node:test';
+import { allGroups } from '../app/catalog.mjs';
+import { buildPrompt, conflict, exampleDraft, newDraft, selectOption } from '../app/engine.mjs';
+import { repository } from '../app/storage.mjs';
+import { initializeTelegram } from '../app/telegram.mjs';
+
+test('every visual choice has two names, two prompt clauses, usage and an image',async ()=>{
+  for (const group of allGroups) {
+    assert.equal(new Set(group.options.map(option=>option.id)).size,group.options.length,group.id);
+    for (const option of group.options) {
+      for (const field of ['ru','en','description','use','promptRu','promptEn']) {
+        assert.ok(option[field].trim(),group.id+'/'+option.id+'/'+field);
+      }
+      await access(new URL('../app/assets/'+option.image+'.webp',import.meta.url));
+    }
+  }
+});
+
+test('blank drafts produce no prompt; choices immediately populate it in both languages',()=>{
+  const draft = newDraft();
+  assert.equal(buildPrompt('creator',draft),'');
+  assert.equal(selectOption(draft,'style','cinema'),true);
+  assert.match(buildPrompt('creator',draft,'ru'),/Кинематографичная подача/);
+  assert.match(buildPrompt('creator',draft,'en'),/Cinematic treatment/);
+  assert.ok(selectOption(draft,'style','minimal'));
+  assert.doesNotMatch(buildPrompt('creator',draft,'en'),/Cinematic treatment/);
+  assert.ok(selectOption(draft,'style','minimal'));
+  assert.equal(buildPrompt('creator',draft),'');
+});
+
+test('editor blocks mutually exclusive edits regardless of selection order',()=>{
+  for (const [first,second] of [
+    [['protect','frame'],['changes','reframe']],
+    [['depth','spot'],['changes','background']],
+    [['depth','spot'],['changes','reframe']]
+  ]) {
+    for (const [a,b] of [[first,second],[second,first]]) {
+      const draft = newDraft();
+      assert.ok(selectOption(draft,...a));
+      assert.ok(conflict(draft,...b));
+      assert.equal(selectOption(draft,...b),false);
+      assert.ok(selectOption(draft,...a));
+      assert.ok(selectOption(draft,...b));
+    }
+  }
+});
+
+test('editor safeguards remain compatible with geometry restoration and color grading',()=>{
+  const draft = exampleDraft('editor');
+  assert.ok(selectOption(draft,'changes','geometry'));
+  assert.ok(selectOption(draft,'changes','grade'));
+  const prompt = buildPrompt('editor',draft,'en');
+  assert.match(prompt,/Restore proportions/);
+  assert.match(prompt,/Preserve the original product color/);
+  assert.doesNotMatch(prompt,/Create an image/);
+});
+
+test('translated input takes precedence and repeated reference roles appear once',()=>{
+  const draft = exampleDraft('creator');
+  draft.references = [{role:'product'},{role:'product'},{role:'style'}];
+  draft.brief = 'Русский текст';
+  draft.briefEn = 'Custom English brief';
+  const prompt = buildPrompt('creator',draft,'en');
+  assert.match(prompt,/Custom English brief/);
+  assert.doesNotMatch(prompt,/Русский текст/);
+  assert.equal((prompt.match(/from the attached product reference/g) || []).length,1);
+});
+
+test('local repository restores project settings and recovers from invalid JSON',()=>{
+  const values = new Map();
+  Object.defineProperty(globalThis,'localStorage',{
+    configurable:true,
+    value:{setItem:(key,value)=>values.set(key,value), getItem:key=>values.get(key)}
+  });
+  const state = repository.load();
+  state.drafts.creator = exampleDraft('creator');
+  state.progress.light = true;
+  assert.equal(repository.save(state),true);
+  assert.deepEqual(repository.load(),state);
+  values.set('creative-studio.v1','{');
+  assert.deepEqual(repository.load().drafts.creator,newDraft());
+  delete globalThis.localStorage;
+});
+
+test('Telegram adapter calls readiness, resizing, back and insets using the SDK contract',()=>{
+  const calls = [];
+  globalThis.location = {hash:'#tgWebAppPlatform=ios'};
+  globalThis.document = {
+    querySelector:()=>null,
+    documentElement:{style:{setProperty:(key,value)=>calls.push([key,value])}}
+  };
+  globalThis.Telegram = { WebApp:{
+    initData:'test',
+    ready:()=>calls.push('ready'),
+    expand:()=>calls.push('expand'),
+    contentSafeAreaInset:{top:36},
+    safeAreaInset:{top:20,bottom:14},
+    BackButton:{onClick:callback=>callback(),show:()=>calls.push('show')},
+    HapticFeedback:{notificationOccurred:value=>calls.push(value)}
+  }};
+  const bridge = initializeTelegram(()=>calls.push('back'));
+  bridge.back(true);
+  bridge.success();
+  for (const value of ['ready','expand','back','show','success']) assert.ok(calls.includes(value));
+  assert.deepEqual(calls.filter(value=>Array.isArray(value)),[['--tg-top','36px'],['--tg-right','0px'],['--tg-bottom','14px'],['--tg-left','0px']]);
+  for (const name of ['Telegram','document','location']) delete globalThis[name];
+});

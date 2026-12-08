@@ -1,0 +1,100 @@
+const option = (id, ru, en, image, description, use, promptRu, promptEn) =>
+  ({ id, ru, en, image, description, use, promptRu, promptEn });
+
+export const creator = [
+  { id:'style', ru:'Стиль', en:'Style', options:[
+    option('cinema','Кинематографичный','Cinematic','cinema','Кадр с выразительным светом и глубиной.','Для продуктовых постеров и атмосферных кампаний.','Кинематографичная подача с тональным разделением объекта и фона','Cinematic treatment with clear tonal separation between the subject and background'),
+    option('editorial','Редакционный','Editorial','editorial','Естественные фактуры, сдержанные тона и журнальный ритм.','Для косметики, моды и предметов интерьера.','Редакционная эстетика с тактильными фактурами','Editorial styling with tactile surfaces'),
+    option('minimal','Минимализм','Minimalism','minimal','Один визуальный акцент и чистое пространство вокруг.','Для каталога или лаконичной премиальной рекламы.','Минималистичная предметная съёмка с одним акцентом','Minimal product photography with a single focal point'),
+    option('render','3D-визуализация','3D render','render','Точный контроль поверхностей и формы.','Для технологичных продуктов и невозможных материалов.','Предметный 3D-рендер с физически правдоподобными материалами','Product CGI with physically plausible materials'),
+    option('organic','Природный','Organic','organic','Нерегулярные формы, естественный свет и землистые цвета.','Для природных материалов и лайфстайл-серий.','Органическая визуальная подача','Organic visual treatment'),
+    option('luxe','Предметный люкс','Luxury still life','ruby','Выверенные отражения и крупный акцент на форме.','Для парфюмерии, упаковки и коллекционных товаров.','Премиальная предметная съёмка с точным контролем бликов','Luxury still life with controlled specular highlights')
+  ]},
+  { id:'composition', ru:'Композиция', en:'Composition', options:[
+    option('center','По центру','Centered','ruby','Главный объект лежит на центральной оси.','Для упаковки, симметрии и сильного первого кадра.','Главный объект на центральной оси','Place the subject on the center axis'),
+    option('thirds','Правило третей','Rule of thirds','thirds','Объект смещён, кадр остаётся сбалансированным.','Когда важен контекст рядом с продуктом.','Размести центр внимания около пересечения линий третей','Place the focal point near a rule-of-thirds intersection'),
+    option('negative','Свободное поле','Negative space','space','Часть кадра оставлена пустой для воздуха и текста.','Для рекламных баннеров и заголовков.','Оставь справа чистое поле под заголовок','Leave clean negative space on the right for headline placement')
+  ]},
+  { id:'light', ru:'Освещение', en:'Lighting', options:[
+    option('soft','Мягкий свет','Soft light','editorial','Плавные переходы в тенях и широкие блики.','Для кожи, матовых поверхностей и спокойной эстетики.','Большой рассеянный источник сбоку, мягкие тени','Large diffused side key with soft shadows'),
+    option('hard','Жёсткий свет','Hard light','minimal','Резкая граница тени и высокое локальное разделение тонов.','Для скульптурной формы и графичной рекламы.','Небольшой направленный источник создаёт чёткие тени','Small directional light creates sharply defined shadows'),
+    option('rim','Контровой свет','Rim light','cinema','Подсвечивает силуэт сзади.','Для отделения тёмного объекта от тёмного фона.','Контровой источник очерчивает силуэт, мягкое заполнение сохраняет детали','Rim light defines the silhouette while soft fill retains detail')
+  ]},
+  { id:'camera', ru:'Ракурс', en:'Camera angle', options:[
+    option('front','Фронтальный','Eye level','ruby','Камера на уровне центра объекта.','Для каталога и точного чтения маркировки.','Камера на уровне центра объекта, фронтальный вид','Eye-level camera facing the subject directly'),
+    option('low','Нижний ракурс','Low angle','low','Камера смотрит вверх, передний план кажется массивнее.','Для монументальных продуктовых кадров.','Камера немного ниже объекта с лёгким наклоном вверх','Place the camera slightly below the subject and tilt upward'),
+    option('top','Вид сверху','Overhead','top','Камера направлена перпендикулярно поверхности.','Для плоских раскладок, наборов и ассортимента.','Вид сверху строго под 90°, плоскость раскладки параллельна сенсору','True 90° overhead view with the layout plane parallel to the sensor')
+  ]},
+  { id:'palette',ru:'Палитра',en:'Palette',options:[
+    option('warm','Тёплые нейтрали','Warm neutrals','editorial','Песочный, кремовый и тёплый серый.','Для интерьера, ухода и натуральных материалов.','Палитра тёплых нейтралей: кремовый, песочный, тёплый серый','Warm neutral palette: cream, sand and warm grey'),
+    option('cool','Холодные тона','Cool tones','cinema','Синий и циан с глубокими сине-чёрными тенями.','Для стекла, техники и ночных сюжетов.','Холодная сине-циановая палитра с глубокими тенями','Cool blue-cyan palette with deep shadows'),
+    option('red','Рубиновый монохром','Ruby monochrome','ruby','Одна цветовая семья с разной яркостью.','Для парфюма и ярких предметных акцентов.','Палитра от бордового до насыщенного рубинового','Palette from burgundy to saturated ruby red')
+  ]},
+  { id:'scene',ru:'Окружение',en:'Setting',options:[
+    option('studio','Бесшовная студия','Seamless studio','minimal','Сплошной фон без горизонта.','Для чистой рекламной подачи.','Бесшовный студийный фон без видимых швов','Seamless studio background without visible joins'),
+    option('interior','Интерьер','Interior','editorial','Архитектурная среда с видимой глубиной.','Когда продукт важно показать в контексте.','Минималистичный интерьер с архитектурной глубиной','Minimal interior with architectural depth'),
+    option('outside','На природе','Outdoors','organic','Органические поверхности и естественная среда.','Для лайфстайл-серий и активного отдыха.','Натуральное окружение с естественным масштабом деталей','Natural outdoor setting with realistic detail scale')
+  ]},
+  { id:'surface',ru:'Материал',en:'Material',options:[
+    option('metal','Шлифованный металл','Brushed metal','minimal','Направленная микрофактура и вытянутые блики.','Для техники, крышек и пьедесталов.','Добавь направленную микрофактуру шлифованного металла на металлических поверхностях','Show directional brushed grain on metallic surfaces'),
+    option('glass','Стекло','Glass','cinema','Преломление, отражения и свет на кромках.','Для флаконов, оптики и прозрачных упаковок.','На стеклянных деталях сохрани правдоподобное преломление и блики на кромках','Render physically plausible refraction and edge highlights on glass details'),
+    option('ceramic','Матовая керамика','Matte ceramic','editorial','Микропористый материал с рассеянным бликом.','Для тактильных предметов и архитектурных деталей.','На керамических поверхностях покажи матовую микрофактуру','Show subtle matte microtexture on ceramic surfaces')
+  ]},
+  { id:'mood',ru:'Настроение',en:'Mood',options:[
+    option('calm','Спокойствие','Calm','editorial','Тихий ритм и низкая визуальная плотность.','Для ухода, интерьера и wellness.','Спокойное настроение с низкой визуальной плотностью','Quiet mood with low visual density'),
+    option('dramatic','Драматизм','Dramatic','ruby','Выразительный контраст и напряжение.','Для запуска продукта и обложки кампании.','Драматичное настроение с выразительным тональным контрастом','Dramatic mood with strong tonal contrast')
+  ]},
+  { id:'effects',ru:'Эффект',en:'Effect',options:[
+    option('mirror','Отражение','Reflection','cinema','Поверхность частично отражает контуры.','Для стекла, металла и полированного камня.','Добавь лёгкое отражение объекта на опорной поверхности','Add a subtle reflection of the subject on the supporting surface'),
+    option('haze','Дымка','Haze','organic','Слегка рассеивает свет на дальнем плане.','Для глубины в пейзажах и атмосферных кадрах.','Лёгкая дымка на дальнем плане сохраняет резкость объекта','Light background haze adds depth while keeping the subject sharp')
+  ]},
+  { id:'format',ru:'Формат',en:'Aspect ratio',options:[
+    option('square','Квадрат 1:1','Square','square','Равные стороны кадра.','Для сетки каталога и квадратных публикаций.','Соотношение сторон 1:1','Aspect ratio 1:1'),
+    option('portrait','Портрет 4:5','Portrait','portrait','Вертикальный кадр средней высоты.','Для рекламной ленты и постеров.','Соотношение сторон 4:5, вертикальный кадр','Aspect ratio 4:5, vertical composition'),
+    option('wide','Широкий 16:9','Landscape','wide','Горизонтальный кадр с полями по бокам.','Для сайта, заставок и презентаций.','Соотношение сторон 16:9, горизонтальный кадр','Aspect ratio 16:9, horizontal composition'),
+    option('story','Вертикаль 9:16','Vertical','story','Высокий кадр на весь экран телефона.','Для Reels, Stories и Shorts.','Соотношение сторон 9:16, оставь место под элементы интерфейса','Aspect ratio 9:16, reserve room for interface overlays')
+  ]}
+];
+
+export const editor = [
+  { id:'depth',ru:'Глубина правок',en:'Edit scope',options:[
+    option('spot','Точечная','Targeted','ruby','Меняет только явно указанную область.','Для исправления блика или удаления небольшого дефекта.','Ограничь правки явно указанной областью','Limit edits to the explicitly specified area'),
+    option('medium','Умеренная','Moderate','cinema','Меняет несколько деталей при сохранении основы кадра.','Для света, композиции и локальной ретуши.','Сохрани основу кадра и внеси выбранные правки','Preserve the underlying image while applying the selected changes'),
+    option('deep','Глубокая','Transformative','render','Разрешает пересобрать кадр вокруг главного объекта.','Для радикальной смены среды и рекламной подачи.','Пересобери окружение и подачу вокруг главного объекта в пределах выбранных правок','Rebuild the setting and presentation around the main subject within the selected edits')
+  ]},
+  { id:'changes',ru:'Что изменить',en:'Edit operations',multiple:true,options:[
+    option('geometry','Исправить геометрию','Correct geometry','ruby','Возвращает достоверные пропорции.','Когда генератор исказил корпус, грани или элементы.','Восстанови пропорции и расположение деталей по достоверному референсу','Restore proportions and component placement against the authoritative reference'),
+    option('reframe','Изменить кадрирование','Reframe','space','Меняет размер и положение объекта в кадре.','Чтобы добавить место для заголовка или изменить формат.','Уменьши объект в кадре, сохрани пропорции и создай свободное поле','Scale the subject down in frame, preserve its proportions and create negative space'),
+    option('relight','Скорректировать свет','Relight','minimal','Меняет световой рисунок и блики.','Когда форма читается слабо или свет выглядит плоским.','Добавь мягкие нейтральные блики и согласуй тени с направлением света','Add soft neutral highlights and align shadows to the new light direction'),
+    option('realistic','Повысить фотореализм','Enhance realism','editorial','Прорабатывает фактуру, переходы и контактные тени.','Для пластиковой фактуры и неправдоподобных отражений.','Восстанови естественную микрофактуру, контактные тени и физически корректные отражения','Restore natural microtexture, contact shadows and physically plausible reflections'),
+    option('background','Заменить окружение','Replace background','organic','Меняет среду, сохраняя главный объект.','Для переноса продукта из студии в новую локацию.','Замени фон согласно брифу, согласуй перспективу и контактные тени','Replace the background per the brief and align perspective and contact shadows'),
+    option('grade','Цветокоррекция','Color grade','render','Корректирует баланс цвета, тонов и контраста.','Для выравнивания серии и настройки атмосферы.','Скорректируй баланс белого, насыщенность и контраст','Refine white balance, saturation and contrast'),
+    option('add','Добавить объект','Add object','top','Добавляет объект с учётом перспективы и света.','Для реквизита, подставок и композиционных акцентов.','Добавь только элементы из брифа, согласовав масштаб, свет и контактные тени','Add only the elements specified in the brief, matching scale, lighting and contact shadows'),
+    option('remove','Удалить объект','Remove object','thirds','Убирает объект и восстанавливает фон за ним.','Для очистки фона и удаления лишнего реквизита.','Удали только элементы из брифа и правдоподобно восстанови закрытые области','Remove only the elements specified in the brief and realistically reconstruct occluded areas')
+  ]},
+  { id:'protect',ru:'Что сохранить',en:'Preserve',multiple:true,options:[
+    option('design','Дизайн товара','Product design','ruby','Фиксирует идентичность, фирменную форму и детали.','Для упаковки, техники и предметной рекламы.','Сохрани оригинальную конструкцию и детали продукта по достоверному референсу','Preserve the original product construction and details from the authoritative reference'),
+    option('logo','Логотип и текст','Logo and type','minimal','Фиксирует маркировку и типографику.','Для брендированных объектов.','Сохрани существующие логотип, надписи и их расположение','Preserve the existing logo, lettering and placement'),
+    option('color','Исходный цвет','Original color','cinema','Фиксирует фирменный цвет объекта.','Для точного соответствия модели или артикулу.','Сохрани исходный цвет продукта даже при смене света и окружения','Preserve the original product color under the new lighting and environment'),
+    option('frame','Исходный кадр','Original framing','wide','Фиксирует положение объекта и границы кадра.','Когда из серии меняется только ретушь.','Сохрани исходное кадрирование и положение объекта','Preserve the original crop and subject placement')
+  ]}
+];
+
+export const optics = [
+  { id:'lens',ru:'Объектив',en:'Lens',options:[
+    option('24','24 мм','Wide-angle lens','wide','Широкое поле зрения. При съёмке вблизи расстояния выглядят больше.','Для архитектуры и кадров с окружением.','Объектив 24 мм в полнокадровом эквиваленте','24 mm full-frame equivalent lens'),
+    option('50','50 мм','Normal lens','editorial','Умеренное поле зрения. Перспектива зависит от дистанции до объекта.','Для универсальной предметной съёмки.','Объектив 50 мм в полнокадровом эквиваленте','50 mm full-frame equivalent lens'),
+    option('85','85 мм','Short telephoto','portrait','Узкое поле зрения. Для похожего кадрирования нужна большая дистанция.','Для портретов и рекламных крупных планов.','Объектив 85 мм в полнокадровом эквиваленте','85 mm full-frame equivalent lens'),
+    option('macro','Макро 100 мм','Macro lens','square','Позволяет сфокусироваться с близкого расстояния.','Для деталей упаковки и фактур.','Макрообъектив 100 мм, крупный план фактуры','100 mm macro lens, tight framing on surface detail')
+  ]},
+  {id:'aperture',ru:'Диафрагма',en:'Aperture',options:[
+    option('open','f/1.8','Wide aperture','blur','При равных условиях даёт меньшую глубину резкости.','Для изоляции детали на мягком фоне.','Диафрагма f/1.8, малая глубина резкости, фокус на главной детали','f/1.8 aperture, shallow depth of field, focus on the primary detail'),
+    option('closed','f/8','Stopped down','editorial','При равных условиях даёт большую глубину резкости.','Для сохранения резкости композиции и группы предметов.','Диафрагма f/8 для большей глубины резкости','f/8 aperture for greater depth of field')
+  ]}
+];
+export const allGroups = [...creator,...editor,...optics];
+export const paletteOptions = {
+  warm:['#f1e8d5','#d7bb8d','#92765e','#40342d'],
+  cool:['#b4f4ff','#43bfef','#174372','#0d172e'],
+  red:['#ffd8dc','#ef4a55','#96223c','#370d1d']
+};
