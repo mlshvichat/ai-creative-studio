@@ -1,3 +1,4 @@
+import { subjects, goals, treatments, quickDraft } from './quick.mjs';
 import { allGroups, creator, editor, optics, paletteOptions } from './catalog.mjs';
 import { buildPrompt, conflict, exampleDraft, newDraft, selectOption } from './engine.mjs';
 import { makeId, repository } from './storage.mjs';
@@ -28,6 +29,7 @@ const icons = {
 const icon = name => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[name]+'</svg>';
 const escape = text => String(text ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const sections = {
+  home:['Главная','Студия','mood'],
   creator:['Image Creator','Создание изображений','image'],
   editor:['Image Editor','Редактирование изображений','edit'],
   moodboard:['Moodboard Studio','Визуальные референсы','mood'],
@@ -41,7 +43,7 @@ const state = repository.load();
 const shell = document.querySelector('#shell');
 const modal = document.querySelector('#dialog');
 const allowed = Object.keys(sections);
-const route = () => allowed.find(id => id === new URLSearchParams(location.hash.slice(1)).get('studio')) || 'creator';
+const route = () => allowed.find(id => id === new URLSearchParams(location.hash.slice(1)).get('studio')) || 'home';
 let view = route();
 let activeGroup = {creator:'subject',editor:'changes',camera:'camera'};
 let libraryFilter = 'saved';
@@ -62,7 +64,7 @@ function setView(destination) {
   window.scrollTo(0,0);
 }
 window.addEventListener('popstate',()=>setView(route()));
-const telegram = initializeTelegram(() => navigate('creator'));
+const telegram = initializeTelegram(() => navigate('home'));
 function notify(message) {
   const toast = document.querySelector('#toast');
   toast.textContent = message;
@@ -96,7 +98,7 @@ function navigation() {
     const [title,,symbol] = sections[id];
     return '<button class="nav-item '+(view===id?'active':'')+'" data-action="nav" data-id="'+id+'" '+(view===id?'aria-current="page"':'')+'>'+icon(symbol)+'<span>'+title+'</span></button>';
   }).join('');
-  return '<aside class="sidebar '+(menuOpen?'menu-open':'')+'" aria-label="Инструменты студии"><button class="brand" data-action="nav" data-id="creator"><img src="assets/mark.svg" alt=""><span>AI Creative<br><strong>Studio</strong></span></button><div class="nav-group"><div class="nav-label">Инструменты</div>'+links(['creator','editor','moodboard','camera','video','campaign'])+'</div><div class="nav-group"><div class="nav-label">Ресурсы</div>'+links(['library','academy'])+'</div><div class="sidebar-foot"><span class="status-light"></span> Локальная студия</div></aside>';
+  return '<aside class="sidebar '+(menuOpen?'menu-open':'')+'" aria-label="Инструменты студии"><button class="brand" data-action="nav" data-id="home"><img src="assets/mark.svg" alt=""><span>AI Creative<br><strong>Studio</strong></span></button><div class="nav-group"><div class="nav-label">Инструменты</div>'+links(['home','creator','editor','moodboard','camera','video','campaign'])+'</div><div class="nav-group"><div class="nav-label">Ресурсы</div>'+links(['library','academy'])+'</div><div class="sidebar-foot"><span class="status-light"></span> Локальная студия</div></aside>';
 }
 function header() {
   const title = sections[view][0];
@@ -146,7 +148,7 @@ function builder() {
   const previous=groups[index-1];
   const next=groups[index+1];
   const choices=group.options.filter(item=>(draft().options[group.id]||[]).includes(item.id)).map(item=>item.ru);
-  return '<div class="work-grid"><div class="main-column"><section class="directions guided"><div class="section-heading"><div><h1>Собери свой кадр</h1><p>Выбирай по картинкам. Любой шаг можно пропустить.</p></div></div><label class="field"><span>Шаг '+(index+1)+' из '+groups.length+'</span><select id="shot-step" aria-label="Перейти к параметру">'+groups.map((item,i)=>'<option value="'+item.id+'" '+(item===group?'selected':'')+'>'+(i+1)+'. '+item.ru+((draft().options[item.id]||[]).length?' ✓':'')+'</option>').join('')+'</select></label><h2>'+group.ru+'</h2>'+cards(group,choices.length?draft().options[group.id]:[],view)+'<div class="step-footer">'+(previous?'<button class="button outline" data-action="step" data-id="'+previous.id+'">Назад</button>':'')+(next?'<button class="button primary" data-action="step" data-id="'+next.id+'">'+(choices.length?'Далее':'Пропустить')+' · '+next.ru+' '+icon('arrow')+'</button>':'<button class="button primary" data-action="jump-prompt">К промпту '+icon('arrow')+'</button>')+'</div></section><details class="extra-brief"><summary>Свои уточнения и референсы · необязательно</summary>'+details()+'</details></div>'+promptPanel()+'</div>';
+  return '<div class="work-grid"><div class="main-column"><section class="directions guided"><div class="section-heading"><div><h1>Собери свой кадр</h1><p>Выбирай по картинкам. Любой шаг можно пропустить.</p><button class="button primary section-action" data-action="quick">Быстрый кадр '+icon('arrow')+'</button></div></div><label class="field"><span>Шаг '+(index+1)+' из '+groups.length+'</span><select id="shot-step" aria-label="Перейти к параметру">'+groups.map((item,i)=>'<option value="'+item.id+'" '+(item===group?'selected':'')+'>'+(i+1)+'. '+item.ru+((draft().options[item.id]||[]).length?' ✓':'')+'</option>').join('')+'</select></label><h2>'+group.ru+'</h2>'+cards(group,choices.length?draft().options[group.id]:[],view)+'<div class="step-footer">'+(previous?'<button class="button outline" data-action="step" data-id="'+previous.id+'">Назад</button>':'')+(next?'<button class="button primary" data-action="step" data-id="'+next.id+'">'+(choices.length?'Далее':'Пропустить')+' · '+next.ru+' '+icon('arrow')+'</button>':'<button class="button primary" data-action="jump-prompt">К промпту '+icon('arrow')+'</button>')+'</div></section><details class="extra-brief"><summary>Свои уточнения и референсы · необязательно</summary>'+details()+'</details></div>'+promptPanel()+'</div>';
 }
 function showStep(id) {
   if (!shotSteps.includes(id)) return;
@@ -259,7 +261,15 @@ function refreshPrompt() {
     '<div class="prompt-empty"><span>'+icon('spark')+'</span><strong>Здесь появится промпт</strong><p>Выбери параметры или добавь описание проекта.</p></div>';
   for (const name of ['copy','save','export-prompt']) document.querySelector('[data-action="'+name+'"]').disabled = !currentPrompt;
 }
-const views = {creator:builder,editor:builder,moodboard,camera:cameraView,video:videoView,campaign:campaignView,library,academy};
+function homeView() {
+  const items=[['creator','Создать изображение','object'],['editor','Редактировать фото','person'],['video','Создать видео','land'],['moodboard','Собрать мудборд','form']];
+  return sectionIntro('Что создаём сегодня?','Выбери задачу, чтобы открыть рабочее пространство.')+'<div class="home-grid">'+items.map(([id,label,asset])=>'<button class="home-tile" data-action="nav" data-id="'+id+'">'+optionImage(asset)+'<strong>'+label+'</strong><small>'+sections[id][0]+'</small></button>').join('')+'</div><nav class="home-links">'+[['home','Главная'],['saved','Проекты'],['favorites','Промпты'],['academy','Обучение']].map(([id,label])=>'<button class="tab" data-action="home-link" data-id="'+id+'">'+label+'</button>').join('')+'</nav>';
+}
+function quickSheet(subject='food') {
+  const select=(id,label,rows)=>'<label class="field"><span>'+label+'</span><select id="'+id+'">'+rows.map(([key,name])=>'<option value="'+key+'" '+(id==='quick-subject'&&key===subject?'selected':'')+'>'+name+'</option>').join('')+'</select></label>';
+  openDialog('<h2>Быстрый кадр</h2>'+select('quick-subject','Что снимаем',groupById('subject').options.map(o=>[o.id,o.ru]))+select('quick-item','Что именно',subjects[subject].map(([name],i)=>[i,name]))+select('quick-goal','Для чего',Object.entries(goals).map(([id,x])=>[id,x[0]]))+'<h3>Выбери подачу</h3><div class="quick-looks">'+Object.entries(treatments).map(([id,x])=>'<button class="home-tile" data-action="apply-quick" data-id="'+id+'">'+optionImage(groupById('style').options.find(o=>o.id===x[1]).image)+'<strong>'+x[0]+'</strong></button>').join('')+'</div><p class="muted">Выбор подачи создаст промпт. Предыдущий непустой черновик сохранится в проектах.</p>');
+}
+const views = {home:homeView,creator:builder,editor:builder,moodboard,camera:cameraView,video:videoView,campaign:campaignView,library,academy};
 const promptVisibility = typeof IntersectionObserver==='function' ? new IntersectionObserver(entries=>{
   const panel=document.querySelector('#prompt-panel');
   const visible=entries.find(entry=>entry.target===panel);
@@ -275,7 +285,7 @@ function render({keepFocus=false}={}) {
     shell.querySelector('main').insertAdjacentHTML('beforeend','<div class="mobile-prompt"><button class="button primary" data-action="jump-prompt">'+icon('spark')+' К промпту '+icon('arrow')+'</button></div>');
   }
   if (document.querySelector('.mobile-prompt')) promptVisibility?.observe(document.querySelector('#prompt-panel'));
-  telegram.back(view!=='creator');
+  telegram.back(view!=='home');
   refreshPrompt();
   if (focus?.action) {
     [...shell.querySelectorAll('[data-action]')].find(button=>button.dataset.action===focus.action && button.dataset.id===focus.id && button.dataset.group===focus.group)?.focus({preventScroll:true});
@@ -339,6 +349,18 @@ async function action(event) {
   if (!button) return;
   const {action:name,id,group} = button.dataset;
   switch (name) {
+    case 'quick': quickSheet(); return;
+    case 'home-link':
+      if (id==='saved'||id==='favorites') {libraryFilter=id; navigate('library');}
+      else navigate(id);
+      return;
+    case 'apply-quick': {
+      const result=quickDraft(modal.querySelector('#quick-subject').value,modal.querySelector('#quick-item').value,modal.querySelector('#quick-goal').value,id);
+      if (!result) return;
+      if (currentPrompt && !record('saved',draft().brief || 'Черновик Image Creator')) return;
+      state.drafts.creator=result; activeGroup.creator='style'; save(); modal.close(); render();
+      document.querySelector('#prompt-panel')?.scrollIntoView({block:'start'}); return;
+    }
     case 'nav': navigate(id); return;
     case 'menu':
       menuOpen = !menuOpen;
@@ -493,6 +515,10 @@ document.addEventListener('input',event=>{
 });
 document.addEventListener('change',event=>{
   const input=event.target;
+  if (input.id==='quick-subject') {
+    modal.querySelector('#quick-item').innerHTML=subjects[input.value].map(([name],i)=>'<option value="'+i+'">'+name+'</option>').join('');
+    return;
+  }
   if (input.id==='shot-step') { showStep(input.value); return; }
   if (input.dataset.reference) {
     const ref = draft().references.find(item=>item.id===input.dataset.reference);

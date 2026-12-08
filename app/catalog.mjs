@@ -9,7 +9,7 @@ export const creator = [
     option('place','Интерьер','Interior','room','Комната с видимой глубиной.','Для архитектурной и интерьерной съёмки.','Интерьер с согласованной перспективой, предметами обстановки и ощущением масштаба','Interior with coherent perspective, furnishings and a clear sense of scale'),
     option('land','Пейзаж','Landscape','land','Природная сцена с несколькими планами.','Для атмосферной иллюстрации или обложки.','Природный пейзаж с пространственным разделением ближнего и дальнего планов','Natural landscape with distinct foreground and background planes'),
     option('form','Абстрактная форма','Abstract form','form','Свободная форма и игра объёмов.','Для музыкальных обложек и концептуальных плакатов.','Абстрактная объёмная форма с выразительным ритмом линий и пустот','Abstract dimensional form with a deliberate rhythm of lines and voids'),
-    option('vehicle','Транспорт','Vehicle','automotive','Машина как главный объект.','Для транспортного плаката или объявления.','Автомобиль с правдоподобной геометрией кузова и колёс','Automobile with physically credible bodywork and wheel geometry')
+    option('vehicle','Транспорт','Vehicle','automotive','Машина как главный объект.','Для транспортного плаката или объявления.','Транспортное средство с правдоподобной геометрией и конструкцией','Vehicle with physically credible geometry and construction')
   ]},
   { id:'idea',ru:'Концепция',en:'Creative concept',options:[
     option('hero','Главный герой','Hero shot','ruby','Всё внимание сразу получает один объект.','Для презентации, постера или рекламы.','Построй кадр вокруг одного главного героя; подчиняй вторичные элементы его силуэту','Build the frame around one hero subject and subordinate supporting elements to its silhouette'),
