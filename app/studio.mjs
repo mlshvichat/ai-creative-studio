@@ -133,8 +133,12 @@ function details() {
 function languagePicker() {
   return '<div class="language-group" aria-label="Язык промпта"><button data-action="lang" data-id="ru" aria-pressed="'+(state.lang==='ru')+'">Русский</button><button data-action="lang" data-id="en" aria-pressed="'+(state.lang==='en')+'">English</button></div>';
 }
+function visualShortcuts() {
+  if (view!=='creator') return '';
+  return '<div class="visual-shortcuts">'+[['light','Выбрать свет'],['camera','Выбрать ракурс']].map(([key,label])=>'<button data-action="step" data-id="'+key+'"><span>'+groupById(key).options.map(o=>optionImage(o.image)).join('')+'</span><strong>'+label+' →</strong></button>').join('')+'</div>';
+}
 function promptPanel() {
-  return '<aside class="prompt-panel" id="prompt-panel"><div class="prompt-head"><span class="prompt-symbol">'+icon('spark')+'</span><div><h2>Готовый промпт</h2><p>Обновляется при изменениях</p></div></div>'+languagePicker()+'<div id="prompt-content"></div><div class="prompt-actions"><button class="button primary" data-action="copy">'+icon('copy')+' Копировать промпт</button><button class="button outline" data-action="save">'+icon('save')+' Сохранить проект</button><button class="button export-prompt" data-action="export-prompt">Скачать промпт · TXT</button></div></aside>';
+  return '<aside class="prompt-panel" id="prompt-panel"><div class="prompt-head"><span class="prompt-symbol">'+icon('spark')+'</span><div><h2>Готовый промпт</h2><p>Обновляется при изменениях</p></div></div>'+visualShortcuts()+languagePicker()+'<div id="prompt-content"></div><div class="prompt-actions"><button class="button primary" data-action="copy">'+icon('copy')+' Копировать промпт</button><button class="button outline" data-action="save">'+icon('save')+' Сохранить проект</button><button class="button export-prompt" data-action="export-prompt">Скачать промпт · TXT</button></div></aside>';
 }
 const shotSteps = ['subject','idea','style','light','camera','composition','palette','scene','surface','mood','effects','lens','aperture','format','limits'];
 function builder() {
