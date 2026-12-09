@@ -84,6 +84,7 @@ export function buildPrompt(mode, draft, lang = 'ru') {
     const character=draft.portrait || {};
     const keys=portraitKeys(draft);
     const portraitLines=keys.map(key=>{
+      if(key==='hairColor'&&character.source==='new'&&character[key]==='keep') return '';
       const choice=portraitFields[key][1].find(row=>row[0]===character[key]);
       return choice?.[en?2:1];
     }).filter(Boolean);
@@ -112,6 +113,11 @@ export function buildPrompt(mode, draft, lang = 'ru') {
   add(heading.reference,draft.references.flatMap(reference => {
     const topic=draft.options.subject?.[0];
     const source=topic==='person'?draft.portrait?.source:draft.subjectPlans?.[topic]?.source;
+    if(['light','wardrobe'].includes(reference.role)){
+      if(reference.role==='wardrobe' && (topic!=='person'||draft.portrait?.clothesRule==='keep'||draft.portrait?.outfit)) return [];
+      return [(en?'Use only the ':'Возьми только ')+(reference.role==='light'?(en?'lighting':'освещение'):(en?'wardrobe':'гардероб'))+(en?' from ':' из ')+reference.name];
+    }
+    if(reference.role==='style') return [references.style+' ('+reference.name+')'];
     if(mode==='creator' && reference.role!=='style'){
       if(reference.subject && reference.subject!==topic || source==='new') return [];
       if(source==='ref' && reference.role!=='person') return [(en?'Apply the selected reference decisions to ':'Примени выбранные правила сохранения и замены к фото ')+reference.name];

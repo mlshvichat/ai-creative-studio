@@ -128,6 +128,7 @@ export const portraitFields = {
   age:['Возраст героя', [['young','Около 22 лет','Around 22 years old',0],['adult','Около 38 лет','Around 38 years old',1],['middle','Около 56 лет','Around 56 years old',2],['older','Около 75 лет','Around 75 years old',3]]],
   hair:['Причёска', [['short','Короткая стрижка','Close-cropped hair',4],['bob','Каре до подбородка','Chin-length bob',5],['curl','Длинные свободные локоны','Long loose curls',6],['tied','Собранные волосы','Hair tied back',7]]],
   hairRule:['Волосы по фото', [['keep','Сохранить причёску','Match the reference hairstyle'],['change','Выбрать новую причёску','Restyle the hair']]],
+  hairColor:['Цвет волос', [['keep','Как на фото','Match hair color to the reference'],['brown','Каштановый','Chestnut brown hair'],['silver','Серебристый','Silver hair']]],
   clothesRule:['Одежда по фото', [['keep','Сохранить одежду, крой и цвет','Match the reference outfit, cut and colors'],['change','Подобрать другую одежду','Change the outfit']]],
   outfit:['Гардероб', [['shirt','Белая хлопковая рубашка','White cotton shirt',8],['blazer','Тёмно-синий жакет','Tailored navy blazer',9],['knit','Светлый фактурный свитер','Textured oatmeal sweater',10],['denim','Куртка из синего денима','Indigo denim jacket',11]]],
   action:['Что происходит в эту секунду?', [['turn','Обернулся на знакомый голос','Turns toward a familiar voice, gaze just past the camera',12],['pause','Замер перед ответом','Pauses before answering, lips slightly parted',13],['smile','Улыбнулся после звонка','Lowers the phone, a small smile lingering after the call',14],['sleeve','Поправляет рукав','Looks down while adjusting a sleeve with two fingers',15]]]
@@ -139,6 +140,7 @@ export function portraitKeys(draft) {
   if(p.source==='ref') keys.push('face','hairRule','clothesRule');
   if(p.source==='new'||p.source==='ref'&&p.face==='new') keys.push('age');
   if(p.source==='new'||p.source==='ref'&&p.hairRule==='change') keys.push('hair');
+  if(p.source==='new'||p.source==='ref') keys.push('hairColor');
   if(p.source==='new'||p.source==='ref'&&p.clothesRule==='change') keys.push('outfit');
   if(draft.options.idea?.includes('moment')) keys.push('action');
   return keys;
@@ -149,7 +151,8 @@ export const subjectDecisions = {
     ['Форма корпуса','body shape','Цилиндрический корпус','Cylindrical body','Прямоугольный корпус','Rectangular body'],
     ['Материал','material','Матовое стекло','Frosted glass','Анодированный алюминий','Anodized aluminum'],
     ['Упаковка','packaging','Картонный футляр','Cardboard sleeve','Без внешней упаковки','No outer packaging'],
-    ['Маркировка','label design','Чистая поверхность','Unmarked surface','Рельефный знак без текста','Embossed symbol without text']],
+    ['Маркировка','label design','Чистая поверхность','Unmarked surface','Рельефный знак без текста','Embossed symbol without text'],
+    ['Цвет корпуса','body color','Янтарный корпус','Amber body','Графитовый корпус','Graphite body']],
   food:[
     ['Ингредиенты','ingredients','Свежие ягоды как акцент','Fresh berries as an accent','Свежая зелень как акцент','Fresh herbs as an accent'],
     ['Порция','portion','Одна порция','Single serving','Блюдо для компании','Sharing portion'],
@@ -170,7 +173,8 @@ export const subjectDecisions = {
     ['Модель и поколение','model and generation','Современный городской седан','Modern city sedan','Классическое двухдверное купе','Classic two-door coupe'],
     ['Кузов','bodywork','Заводской кузов','Factory bodywork','Расширенные арки','Flared wheel arches'],
     ['Цвет','paint color','Глубокий графит','Deep graphite paint','Серебристый металлик','Metallic silver paint'],
-    ['Диски','wheels','Золотые многоспицевые диски','Gold multi-spoke wheels','Серебристые пятиспицевые диски','Silver five-spoke wheels']],
+    ['Диски','wheels','Золотые многоспицевые диски','Gold multi-spoke wheels','Серебристые пятиспицевые диски','Silver five-spoke wheels'],
+    ['Цвет дисков','wheel finish','Золотой цвет дисков','Gold wheel finish','Серебристый цвет дисков','Silver wheel finish']],
   form:[
     ['Силуэт','silhouette','Переплетённые кольца','Interlocking rings','Складчатая лента','Folded ribbon'],
     ['Ритм','rhythm','Равномерное повторение','Even repetition','Нарастающий шаг','Progressively increasing spacing'],
@@ -183,7 +187,13 @@ export function subjectPlan(model, en=false) {
   const ref=picks.source==='ref';
   const lines=[ref?(en?'Use the subject reference as the starting point':'Возьми объект с исходного фото за основу'):(en?'Create an original subject from scratch':'Создай новый объект с нуля')];
   rows.forEach(([ru,english,a,b,c,d],i)=>{
-    const value=picks[i] || (ref?'keep':'auto');
+    let value=picks[i] || (ref?'keep':'auto');
+    if(subject==='vehicle' && i===4 && !picks[i] && ['a','b'].includes(picks[3])) value=picks[3];
+    if(subject==='vehicle' && i===3){
+      if(value==='keep'&&ref) lines.push(en?'Retain wheel spoke design':'Сохрани рисунок спиц');
+      if(value==='a'||value==='b') lines.push(value==='a'?(en?'Multi-spoke wheels':'Многоспицевые диски'):(en?'Five-spoke wheels':'Пятиспицевые диски'));
+      return;
+    }
     if(ref&&value==='keep') lines.push(en?'Match the reference for '+english:'Сохрани по исходному фото: '+ru.toLowerCase());
     if(value==='a'||value==='b') lines.push(value==='a'?(en?b:a):(en?d:c));
   });

@@ -174,3 +174,12 @@ test('all six subject briefs isolate the source, preserved attributes and replac
     assert.doesNotMatch(buildPrompt('creator',d),/sample.webp|Решения об объекте/);
   }
 });
+
+test('gallery prompts match the prompts used for generation, reference wheel changes stay independent',async()=>{
+  const {galleryPrompts,scenarios,scenarioDraft}=await import('../app/quick.mjs');
+  for(const [id] of scenarios) assert.equal(buildPrompt('creator',scenarioDraft(id),'en'),galleryPrompts[id]);
+  const d=scenarioDraft('dealer');d.brief=d.briefEn='';
+  d.subjectPlans={vehicle:{source:'ref',3:'keep',4:'a'}};
+  const text=buildPrompt('creator',d,'en');
+  assert.match(text,/Retain wheel spoke design/);assert.match(text,/Gold wheel finish/);
+});
