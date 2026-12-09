@@ -121,3 +121,25 @@ export const paletteOptions = {
   cool:['#b4f4ff','#43bfef','#174372','#0d172e'],
   red:['#ffd8dc','#ef4a55','#96223c','#370d1d']
 };
+
+export const portraitFields = {
+  source:['Кого создаём?', [['new','Нового персонажа','Create an original character'],['ref','Персонажа по фото','Base the character on the portrait reference']]],
+  face:['Внешность по фото', [['keep','Сохранить черты лица и возраст','Preserve facial identity and apparent age'],['new','Создать другое лицо','Create a different facial identity']]],
+  age:['Возраст героя', [['young','Около 22 лет','Around 22 years old',0],['adult','Около 38 лет','Around 38 years old',1],['middle','Около 56 лет','Around 56 years old',2],['older','Около 75 лет','Around 75 years old',3]]],
+  hair:['Причёска', [['short','Короткая стрижка','Close-cropped hair',4],['bob','Каре до подбородка','Chin-length bob',5],['curl','Длинные свободные локоны','Long loose curls',6],['tied','Собранные волосы','Hair tied back',7]]],
+  hairRule:['Волосы по фото', [['keep','Сохранить причёску','Match the reference hairstyle'],['change','Выбрать новую причёску','Restyle the hair']]],
+  clothesRule:['Одежда по фото', [['keep','Сохранить одежду, крой и цвет','Match the reference outfit, cut and colors'],['change','Подобрать другую одежду','Change the outfit']]],
+  outfit:['Гардероб', [['shirt','Белая хлопковая рубашка','White cotton shirt',8],['blazer','Тёмно-синий жакет','Tailored navy blazer',9],['knit','Светлый фактурный свитер','Textured oatmeal sweater',10],['denim','Куртка из синего денима','Indigo denim jacket',11]]],
+  action:['Что происходит в эту секунду?', [['turn','Обернулся на знакомый голос','Turns toward a familiar voice, gaze just past the camera',12],['pause','Замер перед ответом','Pauses before answering, lips slightly parted',13],['smile','Улыбнулся после звонка','Lowers the phone, a small smile lingering after the call',14],['sleeve','Поправляет рукав','Looks down while adjusting a sleeve with two fingers',15]]]
+};
+export function portraitKeys(draft) {
+  if (!draft.options.subject?.includes('person')) return [];
+  const p=draft.portrait || {};
+  const keys=['source'];
+  if(p.source==='ref') keys.push('face','hairRule','clothesRule');
+  if(p.source==='new'||p.source==='ref'&&p.face==='new') keys.push('age');
+  if(p.source==='new'||p.source==='ref'&&p.hairRule==='change') keys.push('hair');
+  if(p.source==='new'||p.source==='ref'&&p.clothesRule==='change') keys.push('outfit');
+  if(draft.options.idea?.includes('moment')) keys.push('action');
+  return keys;
+}

@@ -1,5 +1,5 @@
 import { subjects, goals, treatments, quickDraft } from './quick.mjs';
-import { allGroups, creator, editor, optics, paletteOptions } from './catalog.mjs';
+import { allGroups, creator, editor, optics, paletteOptions, portraitFields, portraitKeys } from './catalog.mjs';
 import { buildPrompt, conflict, exampleDraft, newDraft, selectOption } from './engine.mjs';
 import { makeId, repository } from './storage.mjs';
 import { initializeTelegram } from './telegram.mjs';
@@ -144,7 +144,7 @@ function details() {
   return '<section class="input-panel"><h2>Бриф проекта</h2>'+active.map(([id,label])=>multiline(id,project[id],label,view==='editor'&&id==='brief'?'Например, убрать левый флакон и сохранить форму правого':placeholders[id])).join('')+
   '<details><summary>Английские версии брифа</summary><p class="muted">Термины переводятся автоматически. Свой текст можно перевести здесь.</p>'+active.map(([id,label])=>multiline(id+'En',project[id+'En'],label+' · EN')).join('')+'</details>'+
   '<div class="reference-head"><h3>Референсы</h3><label class="button subtle upload">'+icon('upload')+' Добавить фото<input type="file" accept="image/*" multiple id="reference-file"></label></div><p class="muted">Укажи роль каждого фото и приложи оригиналы в чате генератора. В проекте сохраняются имя файла и роль.</p>'+
-  project.references.map(ref=>'<div class="ref-row">'+(imageUrl(ref)?'<img src="'+imageUrl(ref)+'" alt="">':icon('image'))+'<span>'+escape(ref.name)+'</span><select data-reference="'+ref.id+'" aria-label="Роль референса">'+[['base','Исходник'],['product','Товар'],['style','Стиль']].map(([role,label])=>'<option value="'+role+'" '+(ref.role===role?'selected':'')+'>'+label+'</option>').join('')+'</select><button class="icon-button" data-action="remove-ref" data-id="'+ref.id+'" aria-label="Убрать референс">'+icon('close')+'</button></div>').join('')+'</section>';
+  project.references.map(ref=>'<div class="ref-row">'+(imageUrl(ref)?'<img src="'+imageUrl(ref)+'" alt="">':icon('image'))+'<span>'+escape(ref.name)+'</span><select data-reference="'+ref.id+'" aria-label="Роль референса">'+[['base','Исходник'],['product','Товар'],['person','Персонаж'],['style','Стиль']].map(([role,label])=>'<option value="'+role+'" '+(ref.role===role?'selected':'')+'>'+label+'</option>').join('')+'</select><button class="icon-button" data-action="remove-ref" data-id="'+ref.id+'" aria-label="Убрать референс">'+icon('close')+'</button></div>').join('')+'</section>';
 }
 function languagePicker() {
   return '<div class="language-group" aria-label="Язык промпта"><button data-action="lang" data-id="ru" aria-pressed="'+(state.lang==='ru')+'">Русский</button><button data-action="lang" data-id="en" aria-pressed="'+(state.lang==='en')+'">English</button></div>';
@@ -157,6 +157,20 @@ function promptPanel() {
   return '<aside class="prompt-panel" id="prompt-panel"><div class="prompt-head"><span class="prompt-symbol">'+icon('spark')+'</span><div><h2>Готовый промпт</h2><p>Обновляется при изменениях</p></div></div>'+visualShortcuts()+languagePicker()+'<div id="prompt-content"></div><div class="prompt-actions"><button class="button primary" data-action="copy">'+icon('copy')+' Копировать промпт</button><button class="button outline" data-action="save">'+icon('save')+' Сохранить проект</button><button class="button export-prompt" data-action="export-prompt">Скачать промпт · TXT</button></div></aside>';
 }
 const shotSteps = ['subject','idea','style','light','camera','composition','palette','scene','surface','mood','effects','lens','aperture','format','limits'];
+function chooseCharacter(previous,key,value){
+  const defaults=key==='source'&&value==='ref'?{face:'keep',hairRule:'keep',clothesRule:'keep'}:{};
+  return {...defaults,...previous,[key]:value};
+}
+function castingPanel(model, quick=false) {
+  const picks=model.portrait || {};
+  const fields=portraitKeys(model).map(key=>{
+    const [label,choices]=portraitFields[key];
+    const value=picks[key] || '';
+    return '<fieldset class="study"><legend>'+label+'</legend><div class="cast-options">'+choices.map(([id,name,,tile])=>'<label class="cast-choice">'+(tile===undefined?'':'<span class="cast-img" style="background-image:url('+imagePath('casting')+');background-position:'+((tile%4)*100/3)+'% '+(Math.floor(tile/4)*100/3)+'%"></span>')+'<span><input type="radio" name="'+(quick?'quick-':'')+'cast-'+key+'" data-cast="'+key+'" value="'+id+'" '+(value===id?'checked':'')+'> '+name+'</span></label>').join('')+'</div></fieldset>';
+  });
+  if(picks.source==='ref') fields.push('<p>Приложи оригинал портрета вместе с промптом в генераторе.</p>');
+  return fields.join('');
+}
 function builder() {
   if (view==='editor') {
     const group=groupById(activeGroup.editor);
@@ -168,7 +182,7 @@ function builder() {
   const previous=groups[index-1];
   const next=groups[index+1];
   const choices=group.options.filter(item=>(draft().options[group.id]||[]).includes(item.id)).map(item=>item.ru);
-  return '<div class="work-grid"><div class="main-column"><section class="directions guided"><div class="section-heading"><div><h1>Собери свой кадр</h1><p>Выбирай по картинкам. Любой шаг можно пропустить.</p><button class="button primary section-action" data-action="quick">Быстрый кадр '+icon('arrow')+'</button>'+multiline('clientWish',draft().clientWish,'Моё пожелание · по желанию','Например, хочу подчеркнуть фактуру, а фон оставить спокойным')+'</div></div><label class="field"><span>Шаг '+(index+1)+' из '+groups.length+'</span><select id="shot-step" aria-label="Перейти к параметру">'+groups.map((item,i)=>'<option value="'+item.id+'" '+(item===group?'selected':'')+'>'+(i+1)+'. '+item.ru+((draft().options[item.id]||[]).length?' ✓':'')+'</option>').join('')+'</select></label><h2>'+group.ru+'</h2>'+cards(group,choices.length?draft().options[group.id]:[],view)+'<div class="step-footer">'+(previous?'<button class="button outline" data-action="step" data-id="'+previous.id+'">Назад</button>':'')+(next?'<button class="button primary" data-action="step" data-id="'+next.id+'">'+(choices.length?'Далее':'Пропустить')+' · '+next.ru+' '+icon('arrow')+'</button>':'<button class="button primary" data-action="jump-prompt">К промпту '+icon('arrow')+'</button>')+'</div></section><details class="extra-brief"><summary>Свои уточнения и референсы · необязательно</summary>'+details()+'</details></div>'+promptPanel()+'</div>';
+  return '<div class="work-grid"><div class="main-column"><section class="directions guided"><div class="section-heading"><div><h1>Собери свой кадр</h1><p>Выбирай по картинкам. Любой шаг можно пропустить.</p><button class="button primary section-action" data-action="quick">Быстрый кадр '+icon('arrow')+'</button>'+multiline('clientWish',draft().clientWish,'Моё пожелание · по желанию','Например, хочу подчеркнуть фактуру, а фон оставить спокойным')+'</div></div><label class="field"><span>Шаг '+(index+1)+' из '+groups.length+'</span><select id="shot-step" aria-label="Перейти к параметру">'+groups.map((item,i)=>'<option value="'+item.id+'" '+(item===group?'selected':'')+'>'+(i+1)+'. '+item.ru+((draft().options[item.id]||[]).length?' ✓':'')+'</option>').join('')+'</select></label><h2>'+group.ru+'</h2>'+cards(group,choices.length?draft().options[group.id]:[],view)+(['subject','idea'].includes(group.id)?castingPanel(draft()):'')+'<div class="step-footer">'+(previous?'<button class="button outline" data-action="step" data-id="'+previous.id+'">Назад</button>':'')+(next?'<button class="button primary" data-action="step" data-id="'+next.id+'">'+(choices.length?'Далее':'Пропустить')+' · '+next.ru+' '+icon('arrow')+'</button>':'<button class="button primary" data-action="jump-prompt">К промпту '+icon('arrow')+'</button>')+'</div></section><details class="extra-brief"><summary>Свои уточнения и референсы · необязательно</summary>'+details()+'</details></div>'+promptPanel()+'</div>';
 }
 function showStep(id) {
   if (!shotSteps.includes(id)) return;
@@ -292,15 +306,21 @@ function comparisonChoices(key,subject) {
   const cue=key==='light'?'Сравни границу тени и световой контур.':'Посмотри, какие части объекта видны с каждой точки.';
   return '<fieldset class="study"><legend>'+group.ru+'</legend><p>'+cue+'</p><label class="study-auto"><input type="radio" name="wish-'+key+'" value="" checked> Оставить предложенное</label><div class="study-grid">'+group.options.map(o=>'<label class="study-card">'+themeImage(key,o,subject)+'<strong><input type="radio" name="wish-'+key+'" value="'+o.id+'"> '+o.ru+'</strong></label>').join('')+'</div></fieldset>';
 }
+let quickPortrait={};
 function quickSheet(subject='food') {
+  quickPortrait={...state.drafts.creator.portrait};
   const select=(id,label,rows)=>'<label class="field"><span>'+label+'</span><select id="'+id+'">'+rows.map(([key,name])=>'<option value="'+key+'" '+(id==='quick-subject'&&key===subject?'selected':'')+'>'+name+'</option>').join('')+'</select></label>';
-  openDialog('<h2>Быстрый кадр</h2>'+select('quick-subject','Что снимаем',groupById('subject').options.map(o=>[o.id,o.ru]))+select('quick-item','Что именно',subjects[subject].map(([name],i)=>[i,name]))+select('quick-goal','Для чего',Object.entries(goals).map(([id,x])=>[id,x[0]]))+'<label class="field"><span>Свой объект или модель · по желанию</span><input id="quick-own" maxlength="240" placeholder="Например, тарт с инжиром"></label>'+('<h3>Базовая подача</h3><div class="quick-looks">'+Object.entries(treatments).map(([key,x])=>'<label class="home-tile">'+themeImage('style',groupById('style').options.find(o=>o.id===x[1]),subject)+'<strong><input type="radio" name="quick-look" value="'+key+'" '+(key==='natural'?'checked':'')+'> '+x[0]+'</strong></label>').join('')+'</div>')+'<h3>Каким ты хочешь видеть кадр?</h3>'+comparisonChoices('light',subject)+comparisonChoices('camera',subject)+['mood','format','limits'].map(key=>select('wish-'+key,groupById(key).ru,[['','Оставить предложенное'],...groupById(key).options.map(o=>[o.id,o.ru])])).join('')+'<label class="field"><span>Что особенно важно? · по желанию</span><textarea id="quick-note" maxlength="800" placeholder="Например, хочу видеть срез и тонкую корочку"></textarea></label><details open><summary>Предпросмотр промпта</summary><div id="quick-preview" class="prompt-text"></div></details><button class="button primary" data-action="apply-quick">Использовать этот промпт</button><p class="muted">Предыдущий непустой черновик сохранится в проектах.</p>');
+  openDialog('<h2>Быстрый кадр</h2>'+select('quick-subject','Что снимаем',groupById('subject').options.map(o=>[o.id,o.ru]))+select('quick-item','Что именно',subjects[subject].map(([name],i)=>[i,name]))+select('quick-goal','Для чего',Object.entries(goals).map(([id,x])=>[id,x[0]]))+'<div id="quick-casting"></div><label class="field"><span>Свой объект или модель · по желанию</span><input id="quick-own" maxlength="240" placeholder="Например, тарт с инжиром"></label>'+('<h3>Базовая подача</h3><div class="quick-looks">'+Object.entries(treatments).map(([key,x])=>'<label class="home-tile">'+themeImage('style',groupById('style').options.find(o=>o.id===x[1]),subject)+'<strong><input type="radio" name="quick-look" value="'+key+'" '+(key==='natural'?'checked':'')+'> '+x[0]+'</strong></label>').join('')+'</div>')+'<h3>Каким ты хочешь видеть кадр?</h3>'+comparisonChoices('light',subject)+comparisonChoices('camera',subject)+['mood','format','limits'].map(key=>select('wish-'+key,groupById(key).ru,[['','Оставить предложенное'],...groupById(key).options.map(o=>[o.id,o.ru])])).join('')+'<label class="field"><span>Что особенно важно? · по желанию</span><textarea id="quick-note" maxlength="800" placeholder="Например, хочу видеть срез и тонкую корочку"></textarea></label><details open><summary>Предпросмотр промпта</summary><div id="quick-preview" class="prompt-text"></div></details><button class="button primary" data-action="apply-quick">Использовать этот промпт</button><p class="muted">Предыдущий непустой черновик сохранится в проектах.</p>');
+  updateQuickCasting();
   previewQuick();
 }
+function updateQuickCasting(){modal.querySelector('#quick-casting').innerHTML=castingPanel(readQuick(),true);}
 function readQuick() {
   const value=id=>modal.querySelector('#'+id).value;
   const wishes=Object.fromEntries(['light','camera','mood','format','limits'].map(key=>[key,['light','camera'].includes(key)?modal.querySelector('[name=wish-'+key+']:checked').value:value('wish-'+key)]));
-  return quickDraft(value('quick-subject'),value('quick-item'),value('quick-goal'),modal.querySelector('[name=quick-look]:checked').value,{...wishes,subject:value('quick-own'),note:value('quick-note')});
+  const result=quickDraft(value('quick-subject'),value('quick-item'),value('quick-goal'),modal.querySelector('[name=quick-look]:checked').value,{...wishes,subject:value('quick-own'),note:value('quick-note')});
+  if(result) result.portrait={...quickPortrait};
+  return result;
 }
 function previewQuick() {
   const preview=modal.querySelector('#quick-preview');
@@ -554,6 +574,12 @@ document.addEventListener('input',event=>{
 });
 document.addEventListener('change',event=>{
   const input=event.target;
+  if(input.dataset.cast){
+    if(modal.contains(input)){quickPortrait=chooseCharacter(quickPortrait,input.dataset.cast,input.value);updateQuickCasting();previewQuick();}
+    else {draft().portrait=chooseCharacter(draft().portrait,input.dataset.cast,input.value);save();render();}
+    return;
+  }
+  if(input.id==='quick-goal'){updateQuickCasting();previewQuick();return;}
   if (input.id==='quick-subject') {
     for (const frame of modal.querySelectorAll('.theme-frame')) {
       const key=frame.dataset.themeGroup;
@@ -561,7 +587,7 @@ document.addEventListener('change',event=>{
       frame.outerHTML=themeImage(key,option,input.value);
     }
     modal.querySelector('#quick-item').innerHTML=subjects[input.value].map(([name],i)=>'<option value="'+i+'">'+name+'</option>').join('');
-    previewQuick(); return;
+    updateQuickCasting();previewQuick(); return;
   }
   if (input.id==='shot-step') { showStep(input.value); return; }
   if (input.dataset.reference) {
@@ -573,7 +599,7 @@ document.addEventListener('change',event=>{
     for (const file of images.slice(0,slots)) {
       const id = makeId();
       references.set(id,URL.createObjectURL(file));
-      draft().references.push({id,name:file.name,role:view==='editor'&&!draft().references.length?'base':'product'});
+      draft().references.push({id,name:file.name,role:view==='editor'&&!draft().references.length?'base':view==='creator'&&draft().options.subject?.includes('person')&&draft().portrait?.source==='ref'?'person':'product'});
     }
     if (images.length>slots) notify('Можно добавить до восьми референсов.');
   } else return;

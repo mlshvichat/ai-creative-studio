@@ -139,3 +139,19 @@ test('creative preferences override the default look and persist in bilingual ou
   assert.deepEqual(draft.options.light,['hard']);
   assert.doesNotMatch(buildPrompt('creator',draft,'en'),/diffused side key|lemon tart/i);
 });
+
+test('portrait source gates age, restyling, reference and moment in both languages',()=>{
+  const d=newDraft();
+  d.options={subject:['person'],idea:['moment']};
+  d.references=[{role:'person',name:'hero.jpg'}];
+  d.portrait={source:'ref',face:'keep',hairRule:'keep',clothesRule:'change',age:'older',hair:'bob',outfit:'denim',action:'pause'};
+  assert.match(buildPrompt('creator',d,'en'),/Preserve facial identity/);
+  assert.match(buildPrompt('creator',d,'en'),/denim jacket/);
+  assert.doesNotMatch(buildPrompt('creator',d,'en'),/75 years|Chin-length/);
+  assert.match(buildPrompt('creator',d),/герой|hero.jpg/);
+  d.portrait.source='new';
+  assert.match(buildPrompt('creator',d),/Около 75 лет/);
+  assert.doesNotMatch(buildPrompt('creator',d),/hero.jpg|Сохранить черты/);
+  d.options.subject=['food'];
+  assert.doesNotMatch(buildPrompt('creator',d,'en'),/denim jacket|Pauses before/);
+});

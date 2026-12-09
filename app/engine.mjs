@@ -1,5 +1,5 @@
 import { directionFor, profiles, deliverables } from './direction.mjs';
-import { allGroups, creator, editor } from './catalog.mjs';
+import { allGroups, creator, editor, portraitFields, portraitKeys } from './catalog.mjs';
 
 export const newDraft = () => ({ brief:'', briefEn:'', concept:'', conceptEn:'', exclusions:'', exclusionsEn:'', references:[], options:{} });
 const findGroup = id => allGroups.find(group => group.id === id);
@@ -45,7 +45,15 @@ export function buildPrompt(mode, draft, lang = 'ru') {
   const en = lang === 'en';
   const heading = titles[lang] || titles.ru;
   const field = key => tidy((en && draft[key+'En']) || draft[key]);
-  const prompts = (...groups) => groups.flatMap(id => selected(draft,id)).map(option => option[en ? 'promptEn' : 'promptRu']);
+  const portrait = mode==='creator' && values(draft,'subject').includes('person');
+  const portraitCues={
+    'aperture/open':['Диафрагма f/1.8: ближний к камере глаз в резкости, дальний план мягко размыт','At f/1.8 keep the near eye sharp and let the background fall out of focus'],
+    'light/hard':['Поставь небольшой источник слева и выше уровня глаз: чёткая тень ложится на щёку, в глазу остаётся блик','Place a small light above eye level to camera left, casting a defined shadow across the cheek while retaining a catchlight'],
+    'composition/negative':['Размести героя в левой половине кадра, справа оставь спокойное поле под заголовок','Frame the subject on the left and keep the right side quiet for a headline'],
+    'format/story':['Вертикаль 9:16: оставь глаза и важный жест вне верхней и нижней зон интерфейса','Frame vertically at 9:16, keeping the eyes and key gesture clear of top and bottom overlays']
+  };
+  const prompts = (...groups) => groups.flatMap(id => selected(draft,id).map(option=>
+    (portrait && portraitCues[id+'/'+option.id]?.[Number(en)]) || option[en?'promptEn':'promptRu']));
   const result = [];
   const used = new Set();
   const add = (label, list) => {
@@ -71,7 +79,14 @@ export function buildPrompt(mode, draft, lang = 'ru') {
       en?'Compare the result with the source at the same scale. Check edited boundaries for halos, repeated textures and inconsistent grain. Keep unaffected details intact unless a selected operation requires a change':'Сверь результат с исходником в одном масштабе. На границах правки проверь ореолы, повторы фактуры и неоднородность зерна. Сохрани детали вне области изменений, если выбранная операция не требует их менять'
     ]);
   } else {
-    add(heading.concept,[...prompts('idea'),field('concept')]);
+    const character=draft.portrait || {};
+    const keys=portraitKeys(draft);
+    const portraitLines=keys.map(key=>{
+      const choice=portraitFields[key][1].find(row=>row[0]===character[key]);
+      return choice?.[en?2:1];
+    }).filter(Boolean);
+    add(en?'Character and action':'Персонаж и действие',portraitLines);
+    add(heading.concept,[...(keys.includes('action')&&character.action?[]:prompts('idea')),field('concept')]);
     const delivery = deliverables[draft.deliverable];
     if (delivery) add(en?'Intended use':'Назначение кадра',[delivery[en?'enText':'ruText']]);
     const profile = profiles[directionFor(draft)];
@@ -92,7 +107,11 @@ export function buildPrompt(mode, draft, lang = 'ru') {
     product:'Воспроизведи геометрию и узнаваемые детали товара по приложенному предметному референсу',
     style:'Возьми из стилевого референса тон и визуальную подачу, сохрани собственный объект'
   };
-  add(heading.reference,draft.references.map(reference => references[reference.role] || references.style));
+  add(heading.reference,draft.references.flatMap(reference => {
+    if(reference.role!=='person') return [references[reference.role] || references.style];
+    if(mode!=='creator'||!portraitKeys(draft).includes('face')) return [];
+    return [en?'Use the attached portrait ('+reference.name+') for the character decisions above':'Используй приложенный портрет («'+reference.name+'») для выбранных выше решений о персонаже'];
+  }));
   add(heading.avoid,[...(mode==='creator'?prompts('limits'):[]),field('exclusions')]);
   return result.join('\n\n');
 }
