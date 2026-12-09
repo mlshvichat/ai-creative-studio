@@ -193,3 +193,13 @@ test('client brief escapes customer input and keeps shot directions separate',as
   assert.deepEqual(shots.map(s=>s.prompt.includes('Linen')),[false,true,false]);
   assert.ok(clientBrief(c,'en').includes('&lt;b&gt;vase'));assert.ok(!clientBrief(c,'en').includes('<b>vase'));
 });
+
+test('shot scale, local edit boundaries and timing work on an otherwise empty draft',async()=>{
+  const {timedBeats}=await import('../app/workshop.mjs');
+  const draft=newDraft();
+  draft.shotSize='detail';assert.match(buildPrompt('creator',draft,'en'),/distinguishing detail/);
+  draft.editArea='clothing';assert.match(buildPrompt('editor',draft,'en'),/garment/);
+  assert.doesNotMatch(buildPrompt('creator',draft,'en'),/garment/);
+  draft.boardPalette=['#ff0000','#ffffff'];assert.match(buildPrompt('creator',draft,'ru'),/#ff0000, #ffffff/);
+  assert.deepEqual(timedBeats('A\n\nB\nC',8),['0–2.67 s · A','2.67–5.33 s · B','5.33–8 s · C']);
+});

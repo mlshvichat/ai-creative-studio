@@ -1,3 +1,4 @@
+import { editAreas, sizes } from './workshop.mjs';
 import { directionFor, profiles, deliverables } from './direction.mjs';
 import { allGroups, creator, editor, portraitFields, portraitKeys, subjectPlan } from './catalog.mjs';
 
@@ -68,12 +69,13 @@ export function buildPrompt(mode, draft, lang = 'ru') {
   const available = mode === 'editor' ? editor : creator;
   const hasText = ['brief','concept','exclusions'].some(field);
   const hasOptions = [...available, ...allGroups.filter(group => ['lens','aperture'].includes(group.id))].some(group => values(draft,group.id).length);
-  if (!(mode==='editor' && draft.creatorSubject?.[lang]) && !(mode==='creator' && tidy(draft.clientWish)) && !hasText && !hasOptions && !draft.references.length && !(mode==='creator' && (profiles[draft.direction] || deliverables[draft.deliverable]))) return '';
+  if (!(mode==='editor' && editAreas[draft.editArea]) && !(mode==='creator' && (sizes[draft.shotSize]||draft.boardPalette?.length)) && !(mode==='editor' && draft.creatorSubject?.[lang]) && !(mode==='creator' && tidy(draft.clientWish)) && !hasText && !hasOptions && !draft.references.length && !(mode==='creator' && (profiles[draft.direction] || deliverables[draft.deliverable]))) return '';
   result.push((mode === 'editor' ? heading.edit : heading.create)+'.');
   if (mode==='creator') add(en?'Client priorities':'Пожелания автора',[draft.clientWish]);
   add(heading.brief,[...(mode==='creator'?prompts('subject'):[]),field('brief')]);
   if (mode === 'editor') {
     if(draft.creatorSubject?.[lang]) result.push(draft.creatorSubject[lang]);
+    if(editAreas[draft.editArea]) add(en?'Edit boundary':'Граница правки',[editAreas[draft.editArea][Number(en)]]);
     add(heading.change,prompts('depth','changes'));
     add(heading.preserve,prompts('protect'));
     if (values(draft,'changes').length) add(en?'Retouch acceptance criteria':'Критерии готовности',[
@@ -95,8 +97,8 @@ export function buildPrompt(mode, draft, lang = 'ru') {
     const profile = profiles[directionFor(draft)];
     if (profile) add(en?'Subject fidelity':'Точность объекта',[profile.identity[Number(en)]]);
     add(heading.style,prompts('style','mood'));
-    add(heading.camera,prompts('composition','camera','lens','aperture'));
-    add(heading.light,prompts('light','palette'));
+    add(heading.camera,[sizes[draft.shotSize]?.[en?2:1],...prompts('composition','camera','lens','aperture')]);
+    add(heading.light,[...prompts('light','palette'),draft.boardPalette?.length?(en?'Board palette ':'Палитра мудборда ')+draft.boardPalette.join(', '):'']);
     add(heading.scene,prompts('scene','surface'));
     if (profile) add(en?'Execution':'Исполнение',[profile.craft[Number(en)]]);
     add(heading.finish,prompts('effects','format'));
@@ -114,7 +116,7 @@ export function buildPrompt(mode, draft, lang = 'ru') {
     const topic=draft.options.subject?.[0];
     const source=topic==='person'?draft.portrait?.source:draft.subjectPlans?.[topic]?.source;
     if(['light','wardrobe'].includes(reference.role)){
-      if(reference.role==='wardrobe' && (topic!=='person'||draft.portrait?.clothesRule==='keep'||draft.portrait?.outfit)) return [];
+      if(reference.role==='wardrobe' && mode==='creator' && (topic!=='person'||draft.portrait?.clothesRule==='keep'||draft.portrait?.outfit)) return [];
       return [(en?'Use only the ':'Возьми только ')+(reference.role==='light'?(en?'lighting':'освещение'):(en?'wardrobe':'гардероб'))+(en?' from ':' из ')+reference.name];
     }
     if(reference.role==='style') return [references.style+' ('+reference.name+')'];
@@ -123,6 +125,7 @@ export function buildPrompt(mode, draft, lang = 'ru') {
       if(source==='ref' && reference.role!=='person') return [(en?'Apply the selected reference decisions to ':'Примени выбранные правила сохранения и замены к фото ')+reference.name];
     }
     if(reference.role!=='person') return [references[reference.role] || references.style];
+    if(mode==='editor') return [(en?'Preserve facial identity from ':'Сохрани внешность по фото ')+reference.name];
     if(mode!=='creator'||!portraitKeys(draft).includes('face')) return [];
     return [en?'Use the attached portrait ('+reference.name+') for the character decisions above':'Используй приложенный портрет («'+reference.name+'») для выбранных выше решений о персонаже'];
   }));

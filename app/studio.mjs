@@ -1,3 +1,4 @@
+import { editAreas, sizes, exercises, timedBeats } from './workshop.mjs';
 import { campaignFrames, campaignShots, clientBrief } from './campaign.mjs';
 import { subjects, goals, treatments, quickDraft, scenarios, scenarioDraft, galleryPrompts } from './quick.mjs';
 import { allGroups, creator, editor, optics, paletteOptions, portraitFields, portraitKeys, subjectDecisions } from './catalog.mjs';
@@ -182,10 +183,13 @@ function castingPanel(model, quick=false) {
   if(picks.source==='ref') fields.push('<p>Приложи оригинал портрета вместе с промптом в генераторе.</p>');
   return fields.join('');
 }
+function draftPicker(key,label,rows){
+  return '<label class="field"><span>'+label+'</span><select data-target="draft" data-field="'+key+'"><option value="">По задаче</option>'+rows.map(([id,name])=>'<option value="'+id+'" '+(draft()[key]===id?'selected':'')+'>'+name+'</option>').join('')+'</select></label>';
+}
 function builder() {
   if (view==='editor') {
     const group=groupById(activeGroup.editor);
-    return '<div class="work-grid"><div class="main-column">'+hero()+subjectTransfer(draft())+'<section class="directions"><h2>Параметры редактирования</h2>'+tabs(editor,group.id)+cards(group,draft().options[group.id]||[],view)+'</section>'+details()+'</div>'+promptPanel()+'</div>';
+    return '<div class="work-grid"><div class="main-column">'+hero()+draftPicker('editArea','Где разрешена правка?',[['background','Только фон'],['clothing','Только одежда'],['surface','Поверхность объекта']])+subjectTransfer(draft())+'<section class="directions"><h2>Параметры редактирования</h2>'+tabs(editor,group.id)+cards(group,draft().options[group.id]||[],view)+'</section>'+details()+'</div>'+promptPanel()+'</div>';
   }
   const groups=shotSteps.map(groupById);
   const index=Math.max(0,shotSteps.indexOf(activeGroup.creator));
@@ -193,7 +197,7 @@ function builder() {
   const previous=groups[index-1];
   const next=groups[index+1];
   const choices=group.options.filter(item=>(draft().options[group.id]||[]).includes(item.id)).map(item=>item.ru);
-  return '<div class="work-grid"><div class="main-column"><section class="directions guided"><div class="section-heading"><div><h1>Собери свой кадр</h1><p>Выбирай по картинкам. Любой шаг можно пропустить.</p><button class="button primary section-action" data-action="quick">Быстрый кадр '+icon('arrow')+'</button>'+multiline('clientWish',draft().clientWish,'Моё пожелание · по желанию','Например, хочу подчеркнуть фактуру, а фон оставить спокойным')+'</div></div><label class="field"><span>Шаг '+(index+1)+' из '+groups.length+'</span><select id="shot-step" aria-label="Перейти к параметру">'+groups.map((item,i)=>'<option value="'+item.id+'" '+(item===group?'selected':'')+'>'+(i+1)+'. '+item.ru+((draft().options[item.id]||[]).length?' ✓':'')+'</option>').join('')+'</select></label><h2>'+group.ru+'</h2>'+cards(group,choices.length?draft().options[group.id]:[],view)+(['subject','idea'].includes(group.id)?castingPanel(draft()):'')+'<div class="step-footer">'+(previous?'<button class="button outline" data-action="step" data-id="'+previous.id+'">Назад</button>':'')+(next?'<button class="button primary" data-action="step" data-id="'+next.id+'">'+(choices.length?'Далее':'Пропустить')+' · '+next.ru+' '+icon('arrow')+'</button>':'<button class="button primary" data-action="jump-prompt">К промпту '+icon('arrow')+'</button>')+'</div></section><details class="extra-brief"><summary>Свои уточнения и референсы · необязательно</summary>'+details()+'</details></div>'+promptPanel()+'</div>';
+  return '<div class="work-grid"><div class="main-column"><section class="directions guided"><div class="section-heading"><div><h1>Собери свой кадр</h1><p>Выбирай по картинкам. Любой шаг можно пропустить.</p><button class="button primary section-action" data-action="quick">Быстрый кадр '+icon('arrow')+'</button>'+multiline('clientWish',draft().clientWish,'Моё пожелание · по желанию','Например, хочу подчеркнуть фактуру, а фон оставить спокойным')+'</div></div><label class="field"><span>Шаг '+(index+1)+' из '+groups.length+'</span><select id="shot-step" aria-label="Перейти к параметру">'+groups.map((item,i)=>'<option value="'+item.id+'" '+(item===group?'selected':'')+'>'+(i+1)+'. '+item.ru+((draft().options[item.id]||[]).length?' ✓':'')+'</option>').join('')+'</select></label><h2>'+group.ru+'</h2>'+(group.id==='composition'?draftPicker('shotSize','Крупность плана',Object.entries(sizes).map(([id,x])=>[id,x[0]])):'')+cards(group,choices.length?draft().options[group.id]:[],view)+(['subject','idea'].includes(group.id)?castingPanel(draft()):'')+'<div class="step-footer">'+(previous?'<button class="button outline" data-action="step" data-id="'+previous.id+'">Назад</button>':'')+(next?'<button class="button primary" data-action="step" data-id="'+next.id+'">'+(choices.length?'Далее':'Пропустить')+' · '+next.ru+' '+icon('arrow')+'</button>':'<button class="button primary" data-action="jump-prompt">К промпту '+icon('arrow')+'</button>')+'</div></section><details class="extra-brief"><summary>Свои уточнения и референсы · необязательно</summary>'+details()+'</details></div>'+promptPanel()+'</div>';
 }
 function showStep(id) {
   if (!shotSteps.includes(id)) return;
@@ -206,13 +210,13 @@ function cameraView() {
   const groups = [groupById('camera'),...optics];
   const group = groupById(activeGroup.camera);
   return sectionIntro('Camera Lab','Сравни ракурсы, объективы и диафрагму. Выбранные параметры попадут в Image Creator.')+
-    tabs(groups,group.id)+cards(group,state.drafts.creator.options[group.id] || [],'camera')+
+    '<details class="input-panel"><summary>Сравнить глубину резкости</summary><p>Один сюжет с разной глубиной резкости. Сравни читаемость растений за чашкой. Иллюстрации сгенерированы.</p><div class="home-grid">'+[['focus-0','Малая глубина','open'],['focus-1','Большая глубина','closed']].map(([img,label,id])=>'<button class="home-tile" data-action="apply-focus" data-id="'+id+'">'+optionImage(img)+'<strong>'+label+'</strong></button>').join('')+'</div></details>'+tabs(groups,group.id)+cards(group,state.drafts.creator.options[group.id] || [],'camera')+
     '<button class="button primary section-action" data-action="nav" data-id="creator">Открыть Image Creator '+icon('arrow')+'</button>';
 }
 function moodboard() {
   const mood = state.mood;
   return sectionIntro('Moodboard Studio','Собери визуальное направление из референсов и собственной палитры.')+
-    '<section class="input-panel"><h2>Палитра</h2><div class="palette">'+mood.colors.map((value,i)=>'<label><input type="color" value="'+escape(value)+'" data-color="'+i+'" aria-label="Цвет '+(i+1)+'"><span>'+escape(value.toUpperCase())+'</span></label>').join('')+'</div><div class="tag-list">'+Object.keys(paletteOptions).map(id=>'<button class="button subtle" data-action="palette" data-id="'+id+'">'+groupById('palette').options.find(o=>o.id===id).ru+'</button>').join('')+'</div></section>'+
+    '<section class="input-panel"><h2>Выбранные ориентиры</h2><div class="board-strip">'+mood.cards.map(entry=>{const [key,id]=entry.split('/');const opt=groupById(key)?.options.find(o=>o.id===id);return opt?'<figure>'+themeImage(key,opt)+'<figcaption>'+escape(opt.ru)+'</figcaption></figure>':'';}).join('')+'</div><p>Выбери по одному ориентиру для стиля, материала, окружения и света.</p><h2>Палитра</h2><div class="palette">'+mood.colors.map((value,i)=>'<label><input type="color" value="'+escape(value)+'" data-color="'+i+'" aria-label="Цвет '+(i+1)+'"><span>'+escape(value.toUpperCase())+'</span></label>').join('')+'</div><div class="tag-list">'+Object.keys(paletteOptions).map(id=>'<button class="button subtle" data-action="palette" data-id="'+id+'">'+groupById('palette').options.find(o=>o.id===id).ru+'</button>').join('')+'</div></section>'+
     ['style','surface','scene','light'].map(key=>{ const group = groupById(key); return '<section class="directions"><h2>'+group.ru+'</h2>'+cards(group,mood.cards.filter(entry=>entry.startsWith(key+'/')).map(entry=>entry.split('/')[1]),'moodboard')+'</section>'; }).join('')+
     '<div class="tag-list section-action"><button class="button primary" data-action="save-board">'+icon('save')+' Сохранить мудборд</button><button class="button outline" data-action="apply-board">В Image Creator '+icon('arrow')+'</button></div>';
 }
@@ -227,7 +231,7 @@ function videoView() {
   const v = state.video;
   return '<div class="work-grid"><div class="main-column">'+sectionIntro('Video Creator','Задай движения, длительность и порядок сцен для видеогенератора.')+
     '<div class="input-panel">'+subjectTransfer(v)+multiline('subject',v.subject,'Объект и исходный кадр','Для анимации изображения опиши его и приложи к генератору','video')+
-    choices('video','motion','Движение камеры',[['Static shot','Статичная камера'],['Slow push-in','Плавный наезд'],['Tracking shot','Сопровождение'],['Orbit shot','Облёт'],['Crane rise','Подъём камеры']])+
+    choices('video','sourceMode','Основа видео',[['text','Сцена с нуля'],['image','Анимация исходного фото']])+choices('video','beat','Действие в кадре',[['','Своё действие'],['turn','Поворот к камере'],['reveal','Открытие детали светом'],['pass','Объект проходит через кадр']])+choices('video','motion','Движение камеры',[['Static shot','Статичная камера'],['Slow push-in','Плавный наезд'],['Tracking shot','Сопровождение'],['Orbit shot','Облёт'],['Crane rise','Подъём камеры']])+
     multiline('action',v.action,'Движение объекта и эффекты','Флакон медленно вращается, блики движутся по граням','video')+
     '<div class="form-row">'+choices('video','duration','Длительность',[['4','4 сек.'],['6','6 сек.'],['8','8 сек.'],['12','12 сек.'],['15','15 сек.']])+choices('video','ratio','Формат',[['9:16','9:16'],['16:9','16:9'],['1:1','1:1']])+'</div>'+
     multiline('scenes',v.scenes,'Раскадровка, одна сцена на строку','Общий план на пьедестале\nКрупный план крышки','video')+
@@ -254,9 +258,17 @@ const lessons = [
   ['lens','Фокусное расстояние','Фокусное расстояние задаёт угол обзора. Перспективу определяет положение камеры. Для одинакового размера объекта с объективом 85 мм отойди дальше, чем с 24 мм.','Сравни портретные промпты для 24 и 85 мм. Укажи положение камеры в каждом.','camera','lens','portrait'],
   ['product','Редактирование товара','Сначала зафиксируй идентификаторы товара: корпус, логотип, пропорции и цвет. Затем перечисли изменяемые элементы, например свет и пьедестал.','Собери бриф для рубинового флакона. Измени свет и фон, зафиксируй дизайн и цвет.','editor','protect','ruby']
 ];
-function academy() {
-  return sectionIntro('AI Academy','Короткие уроки по арт-дирекшну и задания в конструкторах.')+'<p class="progress-copy">Пройдено '+Object.values(state.progress).filter(Boolean).length+' из '+lessons.length+'</p><progress max="'+lessons.length+'" value="'+Object.values(state.progress).filter(Boolean).length+'"></progress><div class="lesson-grid">'+lessons.map(([id,title,description,exercise,destination,group,asset])=>'<article class="lesson">'+optionImage(asset)+'<div><h2>'+title+'</h2><p>'+description+'</p><p><strong>Практика</strong> '+exercise+'</p><div class="tag-list"><button class="button outline" data-action="practice" data-id="'+destination+'" data-group="'+group+'">К практике '+icon('arrow')+'</button><button class="button subtle" data-action="lesson" data-id="'+id+'" aria-pressed="'+Boolean(state.progress[id])+'">'+(state.progress[id]?'✓ Пройдено':'Отметить как пройденное')+'</button></div></div></article>').join('')+'</div>';
+function quiz(){
+  return '<section class="input-panel"><h2>Проверка на практике</h2>'+exercises.map(([id,q,opts,correct,why])=>{
+    const answer=state.quiz?.[id];
+    return '<fieldset class="study"><legend>'+q+'</legend><div class="tag-list">'+opts.map((opt,i)=>'<button class="button outline" data-action="quiz" data-group="'+id+'" data-id="'+i+'" aria-pressed="'+(answer===i)+'">'+opt+'</button>').join('')+'</div>'+(answer===undefined?'':'<p role="status">'+(answer===correct?'Верно. ':'Попробуй ещё раз. ')+why+'</p>')+'</fieldset>';
+  }).join('')+'</section>';
 }
+function academy() {
+  return sectionIntro('AI Academy','Короткие уроки по арт-дирекшну и задания в конструкторах.')+quiz()+'<p class="progress-copy">Пройдено '+Object.values(state.progress).filter(Boolean).length+' из '+lessons.length+'</p><progress max="'+lessons.length+'" value="'+Object.values(state.progress).filter(Boolean).length+'"></progress><div class="lesson-grid">'+lessons.map(([id,title,description,exercise,destination,group,asset])=>'<article class="lesson">'+optionImage(asset)+'<div><h2>'+title+'</h2><p>'+description+'</p><p><strong>Практика</strong> '+exercise+'</p><div class="tag-list"><button class="button outline" data-action="practice" data-id="'+destination+'" data-group="'+group+'">К практике '+icon('arrow')+'</button><button class="button subtle" data-action="lesson" data-id="'+id+'" aria-pressed="'+Boolean(state.progress[id])+'">'+(state.progress[id]?'✓ Пройдено':'Отметить как пройденное')+'</button></div></div></article>').join('')+'</div>';
+}
+let librarySearch='';
+let compareFirst='';
 function library() {
   const filters = {saved:'Проекты',favorites:'Избранное',history:'История',templates:'Шаблоны',boards:'Мудборды'};
   const nav = '<div class="tabs">'+Object.entries(filters).map(([id,label])=>'<button class="tab '+(libraryFilter===id?'active':'')+'" data-action="filter" data-id="'+id+'" aria-pressed="'+(libraryFilter===id)+'">'+label+'</button>').join('')+'</div>';
@@ -264,34 +276,47 @@ function library() {
   const entries = records.map(record=>{
     const board = libraryFilter==='boards';
     const kind = board?'Moodboard Studio':sections[record.view][0];
-    return '<article class="record"><div><small>'+kind+'</small><h2>'+escape(record.title)+'</h2><p>'+new Intl.DateTimeFormat('ru-RU',{dateStyle:'medium', timeStyle:'short', timeZone:'Europe/Moscow'}).format(record.time)+'</p></div><div class="tag-list">'+(board?'':'<button class="icon-button favorite '+(record.favorite?'on':'')+'" data-action="favorite" data-id="'+record.id+'" aria-pressed="'+Boolean(record.favorite)+'" aria-label="Избранное">'+icon('star')+'</button>')+'<button class="button outline" data-action="open-record" data-id="'+record.id+'">Открыть '+icon('arrow')+'</button><button class="icon-button" data-action="delete" data-id="'+record.id+'" aria-label="Удалить">'+icon('close')+'</button></div></article>';
+    return '<article class="record"><div><small>'+kind+'</small><h2>'+escape(record.title)+'</h2><p>'+new Intl.DateTimeFormat('ru-RU',{dateStyle:'medium', timeStyle:'short', timeZone:'Europe/Moscow'}).format(record.time)+'</p></div><div class="tag-list">'+(board?'':'<button class="button subtle" data-action="compare-record" data-id="'+record.id+'">'+(compareFirst===record.id?'Отменить сравнение':compareFirst?'Сравнить с выбранным':'Сравнить')+'</button><button class="icon-button favorite '+(record.favorite?'on':'')+'" data-action="favorite" data-id="'+record.id+'" aria-pressed="'+Boolean(record.favorite)+'" aria-label="Избранное">'+icon('star')+'</button>')+'<button class="button outline" data-action="open-record" data-id="'+record.id+'">Открыть '+icon('arrow')+'</button><button class="icon-button" data-action="delete" data-id="'+record.id+'" aria-label="Удалить">'+icon('close')+'</button></div></article>';
   }).join('');
-  return sectionIntro('Prompt Library','Возвращайся к проектам, копируй промпты и используй сохранённые шаблоны.')+'<div class="library-tools">'+nav+languagePicker()+'</div>'+(entries || '<div class="empty-records">'+icon('library')+'<h2>Здесь пока пусто</h2><p>Проекты появляются после сохранения, история — после копирования.</p><button class="button outline" data-action="nav" data-id="creator">Перейти к конструктору '+icon('arrow')+'</button></div>');
+  return sectionIntro('Prompt Library','Возвращайся к проектам, копируй промпты и используй сохранённые шаблоны.')+'<label class="field"><span>Найти по названию или тексту промпта</span><input type="search" id="library-search" value="'+escape(librarySearch)+'"></label><p id="library-count" aria-live="polite"></p><div class="library-tools">'+nav+languagePicker()+'</div>'+(entries || '<div class="empty-records">'+icon('library')+'<h2>Здесь пока пусто</h2><p>Проекты появляются после сохранения, история — после копирования.</p><button class="button outline" data-action="nav" data-id="creator">Перейти к конструктору '+icon('arrow')+'</button></div>');
 }
 
+function filterLibrary(){
+  const query=librarySearch.trim().toLocaleLowerCase();
+  let count=0;
+  for(const card of document.querySelectorAll('.record')){
+    const id=card.querySelector('[data-action="open-record"]')?.dataset.id;
+    const item=state.records.find(r=>r.id===id)||state.boards.find(r=>r.id===id);
+    card.hidden=!!query&&![item?.title,item?.prompts?.ru,item?.prompts?.en].some(v=>v?.toLocaleLowerCase().includes(query));
+    if(!card.hidden)count++;
+  }
+  const tally=document.querySelector('#library-count');if(tally)tally.textContent=query?'Найдено: '+count:'';
+}
 function extendedPrompt(lang) {
   const en = lang==='en';
   const line = (ru,eng,value) => value?.trim() ? (en?eng:ru)+': '+value.trim() : '';
   if (view==='video') {
     const v = state.video;
-    if (!v.creatorSubject && ![v.subject,v.action,v.scenes].some(text=>text.trim())) return '';
+    if (!v.creatorSubject && !v.beat && v.sourceMode!=='image' && ![v.subject,v.action,v.scenes].some(text=>text.trim())) return '';
     const cameraRu = {'Static shot':'статичная камера','Slow push-in':'плавный наезд','Tracking shot':'сопровождение','Orbit shot':'облёт','Crane rise':'подъём камеры'};
     const transitionRu = {Cut:'склейка','Match cut':'склейка по форме',Dissolve:'наплыв'};
     const storyboard = v.scenes.split('\n').map(scene=>scene.trim()).filter(Boolean);
     const tooMany = storyboard.length > Number(v.duration);
-    return [en?'Generate a continuous cinematic video.':'Создай кинематографичное видео.',
+    const movements={turn:['Плавный поворот к камере с короткой остановкой','Turn smoothly toward the camera and settle'],reveal:['Световой блик проходит по поверхности и открывает деталь','A highlight travels across the surface to reveal a detail'],pass:['Объект входит в кадр, проходит через центр и выходит за край','The subject enters, crosses the frame and exits']};
+    return [v.sourceMode==='image'?(en?'Animate the attached photo from its exact opening composition.':'Анимируй приложенное фото, сохрани его исходную композицию в первом кадре.'):(en?'Create a cinematic video.':'Создай кинематографичное видео.'),movements[v.beat]?.[Number(en)],
       v.creatorSubject?.[lang],line('Исходный кадр и объект','Opening frame and subject',v.subject),
       line('Движение камеры','Camera movement',en?v.motion:cameraRu[v.motion]),
       line('Движение и эффекты','Action and effects',v.action),
       line('Выходной формат','Output',v.ratio+' · '+v.duration+' '+(en?'s':'сек.')),
-      storyboard.length?(en?'Storyboard':'Раскадровка')+':\n'+storyboard.map((scene,index)=>(index+1)+'. '+scene).join('\n'):'',
+      storyboard.length?(en?'Storyboard':'Раскадровка')+':\n'+timedBeats(v.scenes,v.duration).join('\n'):'',
       storyboard.length>1?line('Переход','Transition',en?v.transition:transitionRu[v.transition]):'',
       tooMany?(en?'Combine adjacent beats to fit the runtime.':'Объедини соседние действия, чтобы уложиться в хронометраж.'):'',
-      en?'When a source image is attached, use it as the first frame. Preserve product shape, proportions and markings from frame to frame.':'Если приложен исходник, используй его как первый кадр. Сохрани форму, пропорции и маркировку объекта между кадрами.'
+      en?'Maintain subject identity and spatial continuity across the sequence.':'Сохрани узнаваемость объекта и согласованное направление движения между планами.'
     ].filter(Boolean).join('\n\n');
   }
   const c = state.campaign;
   if (!c.creatorSubject && ![c.product,c.audience,c.benefit,c.identity].some(text=>text.trim())) return '';
+  const filmBrief=en?'0–2 s: establish the product silhouette. 2–6 s: demonstrate the stated benefit in use. 6–8 s: hold a clear product end frame.':'0–2 с: покажи узнаваемый силуэт. 2–6 с: продемонстрируй заявленную пользу в действии. 6–8 с: удержи финальный кадр с товаром.';
   const deliveries = {
     series:['Серия: главный кадр, деталь продукта, кадр в контексте.','Image series: hero shot, product detail and contextual shot.'],
     film:['Ролик: вступление, раскрытие пользы продукта, финальный кадр под бренд.','Ad film: opening hook, product benefit reveal and branded end frame.']
@@ -303,7 +328,7 @@ function extendedPrompt(lang) {
     c.creatorSubject?.[lang],line('Товар','Product',c.product),line('Аудитория и задача','Audience and objective',c.audience),
     line('Главное обещание','Primary benefit',c.benefit),line('Визуальная идентичность','Visual identity',c.identity),
     ...(c.deliverable==='both'?Object.values(deliveries):[deliveries[c.deliverable]]).map(item=>item[Number(en)]),
-    line('Адаптации','Adaptations',c.formats.map(id=>platformNames[id][Number(en)]).join(', ')),
+    filmBrief,line('Адаптации','Adaptations',c.formats.map(id=>platformNames[id][Number(en)]).join(', ')),
     en?'Keep the product geometry, branding and core palette consistent. Reframe each asset and reserve safe space for the headline.':'Сохрани геометрию товара, брендинг и основные цвета во всех материалах. Перекадрируй материалы под каждую площадку и оставь место для заголовка.'
   ].filter(Boolean).join('\n\n');
 }
@@ -381,6 +406,7 @@ function render({keepFocus=false}={}) {
   if (document.querySelector('.mobile-prompt')) promptVisibility?.observe(document.querySelector('#prompt-panel'));
   telegram.back(view!=='home');
   refreshPrompt();
+  if(view==='library')filterLibrary();
   if (focus?.action) {
     [...shell.querySelectorAll('[data-action]')].find(button=>button.dataset.action===focus.action && button.dataset.id===focus.id && button.dataset.group===focus.group)?.focus({preventScroll:true});
   }
@@ -533,7 +559,7 @@ async function action(event) {
     case 'group': activeGroup[view] = id; render({keepFocus:true}); return;
     case 'lang': state.lang = id; break;
     case 'select':
-      if (view==='moodboard') state.mood.cards = toggle(state.mood.cards,group+'/'+id);
+      if (view==='moodboard') state.mood.cards = state.mood.cards.includes(group+'/'+id)?state.mood.cards.filter(x=>x!==group+'/'+id):[...state.mood.cards.filter(x=>!x.startsWith(group+'/')),group+'/'+id];
       else selectOption(view==='camera'?state.drafts.creator:draft(),group,id);
       break;
     case 'info': {
@@ -562,11 +588,12 @@ async function action(event) {
         const [key,option] = card.split('/');
         state.drafts.creator.options[key] = [option];
       }
-      state.drafts.creator.concept = [state.drafts.creator.concept,'Палитра мудборда '+state.mood.colors.join(', ')].filter(Boolean).join('\n');
-      state.drafts.creator.conceptEn = [state.drafts.creator.conceptEn,'Moodboard palette '+state.mood.colors.join(', ')].filter(Boolean).join('\n');
+      state.drafts.creator.boardPalette=[...state.mood.colors];
       save(); navigate('creator'); return;
     }
     case 'platform': state.campaign.formats = toggle(state.campaign.formats,id); break;
+    case 'quiz': (state.quiz ||= {})[group]=Number(id);break;
+    case 'apply-focus': state.drafts.creator.options.aperture=[id];activeGroup.camera='aperture';break;
     case 'lesson': state.progress[id] = !state.progress[id]; break;
     case 'practice': activeGroup[id] = group; navigate(id); return;
     case 'filter': libraryFilter = id; render({keepFocus:true}); return;
@@ -574,6 +601,17 @@ async function action(event) {
       const item = state.records.find(entry=>entry.id===id);
       if (item) item.favorite = !item.favorite;
       break;
+    }
+    case 'compare-record': {
+      const first=state.records.find(r=>r.id===compareFirst);
+      if(!first||compareFirst===id){compareFirst=compareFirst===id?'':id;render();if(compareFirst)notify('Выбери вторую запись');return;}
+      const second=state.records.find(r=>r.id===id);
+      if(!second)return;
+      const lines=r=>(r.prompts[state.lang]||'').split('\n').filter(x=>x.trim());
+      const a=lines(first),b=lines(second);
+      const difference=(title,list)=>'<h3>'+escape(title)+'</h3><p>'+list.map(escape).join('<br>')+'</p>';
+      compareFirst='';render();
+      openDialog('<h2>Сравнение промптов · '+state.lang.toUpperCase()+'</h2>'+(a.join('\n')===b.join('\n')?'<p>Тексты совпадают.</p>':difference(first.title+' · только здесь',a.filter(x=>!b.includes(x)))+difference(second.title+' · только здесь',b.filter(x=>!a.includes(x)))+(!a.some(x=>!b.includes(x))&&!b.some(x=>!a.includes(x))?'<p>Отличается порядок или количество строк.</p>':'')));return;
     }
     case 'open-record': {
       const board = state.boards.find(entry=>entry.id===id);
@@ -628,6 +666,7 @@ document.addEventListener('keydown',event=>{
 modal.addEventListener('input',previewQuick);
 document.addEventListener('input',event=>{
   const input=event.target;
+  if(input.id==='library-search'){librarySearch=input.value;filterLibrary();return;}
   if (input.dataset.color!==undefined) {
     state.mood.colors[Number(input.dataset.color)] = input.value;
     input.nextElementSibling.textContent = input.value.toUpperCase();
