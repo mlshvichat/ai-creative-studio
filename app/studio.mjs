@@ -109,11 +109,27 @@ function hero() {
   const edit = view === 'editor';
   return '<section class="hero '+(edit?'edit-hero':'')+'"><img class="hero-art" src="'+imagePath(edit?'render':'ruby')+'" alt="" fetchpriority="high"><div class="hero-content"><div class="hero-label">'+icon(edit?'edit':'spark')+' '+(edit?'Редактирование':'Визуальный конструктор')+'</div><h1>'+title+'</h1><p>'+(edit?'Собери бриф на правки и зафиксируй детали, которые важно сохранить.':'Выбери визуальное направление и собери промпт для своего кадра.')+'</p><button class="button hero-button" data-action="example">Загрузить пример '+icon('arrow')+'</button></div></section>';
 }
+const exampleTiles = {
+  idea:{hero:0,moment:1,detail:2,surreal:3,atmosphere:4},
+  style:{cinema:5,editorial:6,minimal:7,render:8,organic:9,luxe:10},
+  composition:{center:11,thirds:12,negative:13}, light:{soft:14,hard:15,rim:16},
+  camera:{front:17,low:18,top:19}, palette:{warm:20,cool:21,red:22},
+  scene:{studio:23,interior:24,outside:25}, surface:{metal:26,glass:27,ceramic:28},
+  mood:{calm:29,dramatic:30}, effects:{mirror:31,haze:32},
+  lens:{24:33,50:34,85:35,macro:2}, aperture:{open:35,closed:33},
+  format:{square:11,portrait:11,wide:11,story:11}, limits:{noType:0,noProps:7,noBrand:23}
+};
+function themeImage(group, option, subject = state.drafts.creator.options.subject?.[0]) {
+  const tile = exampleTiles[group]?.[option.id];
+  if (tile === undefined || !subjects[subject]) return optionImage(option.image);
+  const ratio = group==='format' ? {square:'1',portrait:'4/5',wide:'16/9',story:'9/16'}[option.id] : '1';
+  return '<span class="theme-frame" data-theme-group="'+group+'" data-theme-id="'+option.id+'"><i style="--tile:url('+imagePath('examples-'+subject)+');--x:'+((tile%6)*20)+'%;--y:'+(Math.floor(tile/6)*20)+'%;--crop:'+ratio+'"></i></span>';
+}
 function cards(group, selections, context) {
   return '<div class="option-grid '+(['light','camera'].includes(group.id)?'study-options':'')+'">'+group.options.map(option=>{
     const active = selections.includes(option.id);
     const reason = ['creator','editor'].includes(context) ? conflict(draft(),group.id,option.id) : '';
-    return '<article class="option '+(active?'selected':'')+'"><button class="option-main" '+(reason?'disabled title="'+escape(reason)+'"':'')+' data-action="select" data-group="'+group.id+'" data-id="'+option.id+'" aria-pressed="'+active+'"><span class="option-image">'+optionImage(option.image)+'<span class="selection">'+icon(active?'check':'plus')+'</span></span><span class="option-titles"><strong>'+option.ru+'</strong><span>'+option.en+'</span></span></button><button class="option-info icon-button" data-action="info" data-group="'+group.id+'" data-id="'+option.id+'" aria-label="'+escape(option.ru)+' — когда использовать">'+icon('info')+'</button>'+(reason?'<span class="conflict">'+reason+'</span>':'')+'</article>';
+    return '<article class="option '+(active?'selected':'')+'"><button class="option-main" '+(reason?'disabled title="'+escape(reason)+'"':'')+' data-action="select" data-group="'+group.id+'" data-id="'+option.id+'" aria-pressed="'+active+'"><span class="option-image">'+themeImage(group.id,option)+'<span class="selection">'+icon(active?'check':'plus')+'</span></span><span class="option-titles"><strong>'+option.ru+'</strong><span>'+option.en+'</span></span></button><button class="option-info icon-button" data-action="info" data-group="'+group.id+'" data-id="'+option.id+'" aria-label="'+escape(option.ru)+' — когда использовать">'+icon('info')+'</button>'+(reason?'<span class="conflict">'+reason+'</span>':'')+'</article>';
   }).join('')+'</div>';
 }
 function tabs(groups, id) {
@@ -135,7 +151,7 @@ function languagePicker() {
 }
 function visualShortcuts() {
   if (view!=='creator') return '';
-  return '<div class="visual-shortcuts">'+[['light','Выбрать свет'],['camera','Выбрать ракурс']].map(([key,label])=>'<button data-action="step" data-id="'+key+'"><span>'+groupById(key).options.map(o=>optionImage(o.image)).join('')+'</span><strong>'+label+' →</strong></button>').join('')+'</div>';
+  return '<div class="visual-shortcuts">'+[['light','Выбрать свет'],['camera','Выбрать ракурс']].map(([key,label])=>'<button data-action="step" data-id="'+key+'"><span>'+groupById(key).options.map(o=>themeImage(key,o)).join('')+'</span><strong>'+label+' →</strong></button>').join('')+'</div>';
 }
 function promptPanel() {
   return '<aside class="prompt-panel" id="prompt-panel"><div class="prompt-head"><span class="prompt-symbol">'+icon('spark')+'</span><div><h2>Готовый промпт</h2><p>Обновляется при изменениях</p></div></div>'+visualShortcuts()+languagePicker()+'<div id="prompt-content"></div><div class="prompt-actions"><button class="button primary" data-action="copy">'+icon('copy')+' Копировать промпт</button><button class="button outline" data-action="save">'+icon('save')+' Сохранить проект</button><button class="button export-prompt" data-action="export-prompt">Скачать промпт · TXT</button></div></aside>';
@@ -271,14 +287,14 @@ function homeView() {
   const items=[['creator','Создать изображение','object'],['editor','Редактировать фото','person'],['video','Создать видео','land'],['moodboard','Собрать мудборд','form']];
   return sectionIntro('Что создаём сегодня?','Выбери задачу, чтобы открыть рабочее пространство.')+'<div class="home-grid">'+items.map(([id,label,asset])=>'<button class="home-tile" data-action="nav" data-id="'+id+'">'+optionImage(asset)+'<strong>'+label+'</strong><small>'+sections[id][0]+'</small></button>').join('')+'</div><nav class="home-links">'+[['home','Главная'],['saved','Проекты'],['favorites','Промпты'],['academy','Обучение']].map(([id,label])=>'<button class="tab" data-action="home-link" data-id="'+id+'">'+label+'</button>').join('')+'</nav>';
 }
-function comparisonChoices(key) {
+function comparisonChoices(key,subject) {
   const group=groupById(key);
-  const cue=key==='light'?'Сравни край тени и свет на ободке чашки.':'Посмотри, сколько поверхности кофе видно с каждой точки.';
-  return '<fieldset class="study"><legend>'+group.ru+'</legend><p>'+cue+'</p><label class="study-auto"><input type="radio" name="wish-'+key+'" value="" checked> Оставить предложенное</label><div class="study-grid">'+group.options.map(o=>'<label class="study-card">'+optionImage(o.image)+'<strong><input type="radio" name="wish-'+key+'" value="'+o.id+'"> '+o.ru+'</strong></label>').join('')+'</div></fieldset>';
+  const cue=key==='light'?'Сравни границу тени и световой контур.':'Посмотри, какие части объекта видны с каждой точки.';
+  return '<fieldset class="study"><legend>'+group.ru+'</legend><p>'+cue+'</p><label class="study-auto"><input type="radio" name="wish-'+key+'" value="" checked> Оставить предложенное</label><div class="study-grid">'+group.options.map(o=>'<label class="study-card">'+themeImage(key,o,subject)+'<strong><input type="radio" name="wish-'+key+'" value="'+o.id+'"> '+o.ru+'</strong></label>').join('')+'</div></fieldset>';
 }
 function quickSheet(subject='food') {
   const select=(id,label,rows)=>'<label class="field"><span>'+label+'</span><select id="'+id+'">'+rows.map(([key,name])=>'<option value="'+key+'" '+(id==='quick-subject'&&key===subject?'selected':'')+'>'+name+'</option>').join('')+'</select></label>';
-  openDialog('<h2>Быстрый кадр</h2>'+select('quick-subject','Что снимаем',groupById('subject').options.map(o=>[o.id,o.ru]))+select('quick-item','Что именно',subjects[subject].map(([name],i)=>[i,name]))+select('quick-goal','Для чего',Object.entries(goals).map(([id,x])=>[id,x[0]]))+'<label class="field"><span>Свой объект или модель · по желанию</span><input id="quick-own" maxlength="240" placeholder="Например, тарт с инжиром"></label>'+('<h3>Базовая подача</h3><div class="quick-looks">'+Object.entries(treatments).map(([key,x])=>'<label class="home-tile">'+optionImage(groupById('style').options.find(o=>o.id===x[1]).image)+'<strong><input type="radio" name="quick-look" value="'+key+'" '+(key==='natural'?'checked':'')+'> '+x[0]+'</strong></label>').join('')+'</div>')+'<h3>Каким ты хочешь видеть кадр?</h3>'+comparisonChoices('light')+comparisonChoices('camera')+['mood','format','limits'].map(key=>select('wish-'+key,groupById(key).ru,[['','Оставить предложенное'],...groupById(key).options.map(o=>[o.id,o.ru])])).join('')+'<label class="field"><span>Что особенно важно? · по желанию</span><textarea id="quick-note" maxlength="800" placeholder="Например, хочу видеть срез и тонкую корочку"></textarea></label><details open><summary>Предпросмотр промпта</summary><div id="quick-preview" class="prompt-text"></div></details><button class="button primary" data-action="apply-quick">Использовать этот промпт</button><p class="muted">Предыдущий непустой черновик сохранится в проектах.</p>');
+  openDialog('<h2>Быстрый кадр</h2>'+select('quick-subject','Что снимаем',groupById('subject').options.map(o=>[o.id,o.ru]))+select('quick-item','Что именно',subjects[subject].map(([name],i)=>[i,name]))+select('quick-goal','Для чего',Object.entries(goals).map(([id,x])=>[id,x[0]]))+'<label class="field"><span>Свой объект или модель · по желанию</span><input id="quick-own" maxlength="240" placeholder="Например, тарт с инжиром"></label>'+('<h3>Базовая подача</h3><div class="quick-looks">'+Object.entries(treatments).map(([key,x])=>'<label class="home-tile">'+themeImage('style',groupById('style').options.find(o=>o.id===x[1]),subject)+'<strong><input type="radio" name="quick-look" value="'+key+'" '+(key==='natural'?'checked':'')+'> '+x[0]+'</strong></label>').join('')+'</div>')+'<h3>Каким ты хочешь видеть кадр?</h3>'+comparisonChoices('light',subject)+comparisonChoices('camera',subject)+['mood','format','limits'].map(key=>select('wish-'+key,groupById(key).ru,[['','Оставить предложенное'],...groupById(key).options.map(o=>[o.id,o.ru])])).join('')+'<label class="field"><span>Что особенно важно? · по желанию</span><textarea id="quick-note" maxlength="800" placeholder="Например, хочу видеть срез и тонкую корочку"></textarea></label><details open><summary>Предпросмотр промпта</summary><div id="quick-preview" class="prompt-text"></div></details><button class="button primary" data-action="apply-quick">Использовать этот промпт</button><p class="muted">Предыдущий непустой черновик сохранится в проектах.</p>');
   previewQuick();
 }
 function readQuick() {
@@ -371,7 +387,7 @@ async function action(event) {
   if (!button) return;
   const {action:name,id,group} = button.dataset;
   switch (name) {
-    case 'quick': quickSheet(); return;
+    case 'quick': quickSheet(state.drafts.creator.options.subject?.[0] || 'food'); return;
     case 'home-link':
       if (id==='saved'||id==='favorites') {libraryFilter=id; navigate('library');}
       else navigate(id);
@@ -429,7 +445,7 @@ async function action(event) {
     case 'info': {
       const category = groupById(group);
       const option = category.options.find(item=>item.id===id);
-      openDialog('<div class="info-image">'+optionImage(option.image)+'</div><p class="modal-label">'+category.ru+' · '+category.en+'</p><h2>'+option.ru+'</h2><p class="muted">'+option.en+'</p><p>'+option.description+'</p><h3>Когда использовать</h3><p>'+option.use+'</p>');
+      openDialog('<div class="info-image">'+themeImage(group,option)+'</div><p class="modal-label">'+category.ru+' · '+category.en+'</p><h2>'+option.ru+'</h2><p class="muted">'+option.en+'</p><p>'+option.description+'</p><h3>Когда использовать</h3><p>'+option.use+'</p>');
       return;
     }
     case 'close': modal.close(); return;
@@ -539,6 +555,11 @@ document.addEventListener('input',event=>{
 document.addEventListener('change',event=>{
   const input=event.target;
   if (input.id==='quick-subject') {
+    for (const frame of modal.querySelectorAll('.theme-frame')) {
+      const key=frame.dataset.themeGroup;
+      const option=groupById(key).options.find(item=>item.id===frame.dataset.themeId);
+      frame.outerHTML=themeImage(key,option,input.value);
+    }
     modal.querySelector('#quick-item').innerHTML=subjects[input.value].map(([name],i)=>'<option value="'+i+'">'+name+'</option>').join('');
     previewQuick(); return;
   }
