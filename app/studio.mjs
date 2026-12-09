@@ -1,3 +1,4 @@
+import { visualMethods, methodText } from './methods.mjs';
 import { shootFrames, shootSettings, frameSettings, shootPrompts } from './shoot.mjs';
 import { editAreas, sizes, exercises, timedBeats } from './workshop.mjs';
 import { campaignFrames, campaignShots, clientBrief } from './campaign.mjs';
@@ -199,7 +200,7 @@ function builder() {
   const previous=groups[index-1];
   const next=groups[index+1];
   const choices=group.options.filter(item=>(draft().options[group.id]||[]).includes(item.id)).map(item=>item.ru);
-  return '<div class="work-grid"><div class="main-column"><section class="directions guided"><div class="section-heading"><div><h1>Собери свой кадр</h1><p>Выбирай по картинкам. Любой шаг можно пропустить.</p><button class="button primary section-action" data-action="nav" data-id="shoot">Фотосессия по референсу</button> <button class="button primary section-action" data-action="quick">Быстрый кадр '+icon('arrow')+'</button>'+multiline('clientWish',draft().clientWish,'Моё пожелание · по желанию','Например, хочу подчеркнуть фактуру, а фон оставить спокойным')+'</div></div><label class="field"><span>Шаг '+(index+1)+' из '+groups.length+'</span><select id="shot-step" aria-label="Перейти к параметру">'+groups.map((item,i)=>'<option value="'+item.id+'" '+(item===group?'selected':'')+'>'+(i+1)+'. '+item.ru+((draft().options[item.id]||[]).length?' ✓':'')+'</option>').join('')+'</select></label><h2>'+group.ru+'</h2>'+(group.id==='composition'?draftPicker('shotSize','Крупность плана',Object.entries(sizes).map(([id,x])=>[id,x[0]])):'')+cards(group,choices.length?draft().options[group.id]:[],view)+(['subject','idea'].includes(group.id)?castingPanel(draft()):'')+'<div class="step-footer">'+(previous?'<button class="button outline" data-action="step" data-id="'+previous.id+'">Назад</button>':'')+(next?'<button class="button primary" data-action="step" data-id="'+next.id+'">'+(choices.length?'Далее':'Пропустить')+' · '+next.ru+' '+icon('arrow')+'</button>':'<button class="button primary" data-action="jump-prompt">К промпту '+icon('arrow')+'</button>')+'</div></section><details class="extra-brief"><summary>Свои уточнения и референсы · необязательно</summary>'+details()+'</details></div>'+promptPanel()+'</div>';
+  return '<div class="work-grid"><div class="main-column"><section class="directions guided"><div class="section-heading"><div><h1>Собери свой кадр</h1><p>Выбирай по картинкам. Любой шаг можно пропустить.</p><button class="button primary section-action" data-action="nav" data-id="shoot">Фотосессия по референсу</button> <button class="button primary section-action" data-action="quick">Быстрый кадр '+icon('arrow')+'</button>'+multiline('clientWish',draft().clientWish,'Моё пожелание · по желанию','Например, хочу подчеркнуть фактуру, а фон оставить спокойным')+'</div></div><label class="field"><span>Шаг '+(index+1)+' из '+groups.length+'</span><select id="shot-step" aria-label="Перейти к параметру">'+groups.map((item,i)=>'<option value="'+item.id+'" '+(item===group?'selected':'')+'>'+(i+1)+'. '+item.ru+((draft().options[item.id]||[]).length?' ✓':'')+'</option>').join('')+'</select></label><h2>'+group.ru+'</h2>'+(group.id==='style'?methodPicker('creator',draft()):'')+(group.id==='composition'?draftPicker('shotSize','Крупность плана',Object.entries(sizes).map(([id,x])=>[id,x[0]])):'')+cards(group,choices.length?draft().options[group.id]:[],view)+(['subject','idea'].includes(group.id)?castingPanel(draft()):'')+'<div class="step-footer">'+(previous?'<button class="button outline" data-action="step" data-id="'+previous.id+'">Назад</button>':'')+(next?'<button class="button primary" data-action="step" data-id="'+next.id+'">'+(choices.length?'Далее':'Пропустить')+' · '+next.ru+' '+icon('arrow')+'</button>':'<button class="button primary" data-action="jump-prompt">К промпту '+icon('arrow')+'</button>')+'</div></section><details class="extra-brief"><summary>Свои уточнения и референсы · необязательно</summary>'+details()+'</details></div>'+promptPanel()+'</div>';
 }
 function showStep(id) {
   if (!shotSteps.includes(id)) return;
@@ -208,6 +209,11 @@ function showStep(id) {
   window.scrollTo(0,0);
 }
 const sectionIntro = (title,text) => '<div class="section-intro"><h1>'+title+'</h1><p>'+text+'</p></div>';
+function methodPicker(mode,model){
+  const cards=visualMethods.map((m,i)=>m.modes.includes(mode)?'<button class="home-tile" aria-pressed="'+(model.method===m.id)+'" data-action="method" data-id="'+m.id+'">'+optionImage('method-'+i)+'<strong>'+(model.method===m.id?'✓ ':'')+m.ru+'</strong><small>'+m.en+' · '+m.use+'</small></button>':'').join('');
+  const chosen=methodText(model.method,mode,'ru');
+  return '<section class="directions"><h2>Визуальный почерк</h2><div class="home-grid">'+cards+'</div>'+(chosen?'<p>'+chosen+'</p><button class="button subtle" data-action="method" data-id="">Убрать приём</button>':'')+'</section>';
+}
 function shootView(){
  const s=state.shoot;
  const controls=(fields,values,id='')=>Object.entries(fields).filter(([key])=>id!==4||key==='hands').map(([key,[label,...opts]])=>'<label class="field"><span>'+label+'</span><select data-shoot-setting="'+key+'" data-frame="'+id+'">'+opts.map(([name],i)=>'<option value="'+i+'" '+(i===(values[key]||0)?'selected':'')+'>'+name+'</option>').join('')+'</select></label>').join('');
@@ -215,7 +221,7 @@ function shootView(){
    const selected=s.selected.includes(id);
    return '<article><button class="home-tile" aria-pressed="'+selected+'" data-action="shoot-frame" data-id="'+id+'">'+optionImage('shoot-'+id)+'<strong>'+(selected?'✓ ':'')+title+'</strong></button>'+(selected?'<details><summary>Режиссура кадра</summary>'+controls(frameSettings,s.frames[id]||{},id)+'</details>':'')+'</article>';
  }).join('');
- return '<div class="work-grid"><div class="main-column">'+sectionIntro('Фотосессия по референсу','Выбери до пяти кадров. Лицо, одежда и свет задаются один раз для всей серии.')+'<section class="input-panel"><label class="field"><span>Исходное фото</span><input type="file" id="shoot-photo" accept="image/*"></label><p>'+escape(s.file||'Для ростовой серии подойдёт фото, где виден весь комплект одежды.')+'</p><p>Здесь сохраняется имя файла. При генерации приложи оригинал к каждому запросу.</p><details open><summary>Герой и свет серии</summary>'+controls(shootSettings,s.settings)+'</details></section><section class="input-panel"><h2>Кадры · '+s.selected.length+' из 5</h2><div class="series-frames">'+cards+'</div></section></div>'+promptPanel()+'</div>';
+ return '<div class="work-grid"><div class="main-column">'+sectionIntro('Фотосессия по референсу','Выбери до пяти кадров. Лицо, одежда и свет задаются один раз для всей серии.')+'<section class="input-panel"><label class="field"><span>Исходное фото</span><input type="file" id="shoot-photo" accept="image/*"></label><p>'+escape(s.file||'Для ростовой серии подойдёт фото, где виден весь комплект одежды.')+'</p><p>Здесь сохраняется имя файла. При генерации приложи оригинал к каждому запросу.</p><details open><summary>Герой и свет серии</summary>'+controls(shootSettings,s.settings)+'</details></section>'+methodPicker('shoot',s)+'<section class="input-panel"><h2>Кадры · '+s.selected.length+' из 5</h2><div class="series-frames">'+cards+'</div></section></div>'+promptPanel()+'</div>';
 }
 function cameraView() {
   const groups = [groupById('camera'),...optics];
@@ -242,7 +248,7 @@ function videoView() {
   const v = state.video;
   return '<div class="work-grid"><div class="main-column">'+sectionIntro('Video Creator','Задай движения, длительность и порядок сцен для видеогенератора.')+
     '<div class="input-panel">'+subjectTransfer(v)+multiline('subject',v.subject,'Объект и исходный кадр','Для анимации изображения опиши его и приложи к генератору','video')+
-    choices('video','sourceMode','Основа видео',[['text','Сцена с нуля'],['image','Анимация исходного фото']])+choices('video','beat','Действие в кадре',[['','Своё действие'],['turn','Поворот к камере'],['reveal','Открытие детали светом'],['pass','Объект проходит через кадр']])+choices('video','motion','Движение камеры',[['Static shot','Статичная камера'],['Slow push-in','Плавный наезд'],['Tracking shot','Сопровождение'],['Orbit shot','Облёт'],['Crane rise','Подъём камеры']])+
+    methodPicker('video',v)+choices('video','sourceMode','Основа видео',[['text','Сцена с нуля'],['image','Анимация исходного фото']])+choices('video','beat','Действие в кадре',[['','Своё действие'],['turn','Поворот к камере'],['reveal','Открытие детали светом'],['pass','Объект проходит через кадр']])+choices('video','motion','Движение камеры',[['Static shot','Статичная камера'],['Slow push-in','Плавный наезд'],['Tracking shot','Сопровождение'],['Orbit shot','Облёт'],['Crane rise','Подъём камеры']])+
     multiline('action',v.action,'Движение объекта и эффекты','Флакон медленно вращается, блики движутся по граням','video')+
     '<div class="form-row">'+choices('video','duration','Длительность',[['4','4 сек.'],['6','6 сек.'],['8','8 сек.'],['12','12 сек.'],['15','15 сек.']])+choices('video','ratio','Формат',[['9:16','9:16'],['16:9','16:9'],['1:1','1:1']])+'</div>'+
     multiline('scenes',v.scenes,'Раскадровка, одна сцена на строку','Общий план на пьедестале\nКрупный план крышки','video')+
@@ -308,13 +314,13 @@ function extendedPrompt(lang) {
   const line = (ru,eng,value) => value?.trim() ? (en?eng:ru)+': '+value.trim() : '';
   if (view==='video') {
     const v = state.video;
-    if (!v.creatorSubject && !v.beat && v.sourceMode!=='image' && ![v.subject,v.action,v.scenes].some(text=>text.trim())) return '';
+    if (!methodText(v.method,'video',lang) && !v.creatorSubject && !v.beat && v.sourceMode!=='image' && ![v.subject,v.action,v.scenes].some(text=>text.trim())) return '';
     const cameraRu = {'Static shot':'статичная камера','Slow push-in':'плавный наезд','Tracking shot':'сопровождение','Orbit shot':'облёт','Crane rise':'подъём камеры'};
     const transitionRu = {Cut:'склейка','Match cut':'склейка по форме',Dissolve:'наплыв'};
     const storyboard = v.scenes.split('\n').map(scene=>scene.trim()).filter(Boolean);
     const tooMany = storyboard.length > Number(v.duration);
     const movements={turn:['Плавный поворот к камере с короткой остановкой','Turn smoothly toward the camera and settle'],reveal:['Световой блик проходит по поверхности и открывает деталь','A highlight travels across the surface to reveal a detail'],pass:['Объект входит в кадр, проходит через центр и выходит за край','The subject enters, crosses the frame and exits']};
-    return [v.sourceMode==='image'?(en?'Animate the attached photo from its exact opening composition.':'Анимируй приложенное фото, сохрани его исходную композицию в первом кадре.'):(en?'Create a cinematic video.':'Создай кинематографичное видео.'),movements[v.beat]?.[Number(en)],
+    return [v.sourceMode==='image'?(en?'Animate the attached photo from its exact opening composition.':'Анимируй приложенное фото, сохрани его исходную композицию в первом кадре.'):(en?'Create a cinematic video.':'Создай кинематографичное видео.'),movements[v.beat]?.[Number(en)],methodText(v.method,'video',lang),
       v.creatorSubject?.[lang],line('Исходный кадр и объект','Opening frame and subject',v.subject),
       line('Движение камеры','Camera movement',en?v.motion:cameraRu[v.motion]),
       line('Движение и эффекты','Action and effects',v.action),
@@ -495,6 +501,7 @@ async function action(event) {
       const url=URL.createObjectURL(new Blob([clientBrief(state.campaign,state.lang)],{type:'text/html;charset=utf-8'}));
       const link=document.createElement('a');link.href=url;link.download='campaign-brief-'+state.lang+'.html';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);return;
     }
+    case 'method': {const model=view==='creator'?draft():state[view];model.method=model.method===id?'':id;break;}
     case 'shoot-frame': {
       const n=Number(id),chosen=state.shoot.selected;
       if(!chosen.includes(n)&&chosen.length>=5){notify('Чтобы заменить кадр, сначала сними выбор с одного из пяти.');return;}

@@ -1,3 +1,4 @@
+import { methodText } from './methods.mjs';
 import { editAreas, sizes } from './workshop.mjs';
 import { directionFor, profiles, deliverables } from './direction.mjs';
 import { allGroups, creator, editor, portraitFields, portraitKeys, subjectPlan } from './catalog.mjs';
@@ -69,7 +70,7 @@ export function buildPrompt(mode, draft, lang = 'ru') {
   const available = mode === 'editor' ? editor : creator;
   const hasText = ['brief','concept','exclusions'].some(field);
   const hasOptions = [...available, ...allGroups.filter(group => ['lens','aperture'].includes(group.id))].some(group => values(draft,group.id).length);
-  if (!(mode==='editor' && editAreas[draft.editArea]) && !(mode==='creator' && (sizes[draft.shotSize]||draft.boardPalette?.length)) && !(mode==='editor' && draft.creatorSubject?.[lang]) && !(mode==='creator' && tidy(draft.clientWish)) && !hasText && !hasOptions && !draft.references.length && !(mode==='creator' && (profiles[draft.direction] || deliverables[draft.deliverable]))) return '';
+  if (!(mode==='editor' && editAreas[draft.editArea]) && !(mode==='creator' && (methodText(draft.method,'creator',lang)||sizes[draft.shotSize]||draft.boardPalette?.length)) && !(mode==='editor' && draft.creatorSubject?.[lang]) && !(mode==='creator' && tidy(draft.clientWish)) && !hasText && !hasOptions && !draft.references.length && !(mode==='creator' && (profiles[draft.direction] || deliverables[draft.deliverable]))) return '';
   result.push((mode === 'editor' ? heading.edit : heading.create)+'.');
   if (mode==='creator') add(en?'Client priorities':'Пожелания автора',[draft.clientWish]);
   add(heading.brief,[...(mode==='creator'?prompts('subject'):[]),field('brief')]);
@@ -96,7 +97,7 @@ export function buildPrompt(mode, draft, lang = 'ru') {
     if (delivery) add(en?'Intended use':'Назначение кадра',[delivery[en?'enText':'ruText']]);
     const profile = profiles[directionFor(draft)];
     if (profile) add(en?'Subject fidelity':'Точность объекта',[profile.identity[Number(en)]]);
-    add(heading.style,prompts('style','mood'));
+    add(heading.style,[...prompts('style','mood'),methodText(draft.method,'creator',lang)]);
     add(heading.camera,[sizes[draft.shotSize]?.[en?2:1],...prompts('composition','camera','lens','aperture')]);
     add(heading.light,[...prompts('light','palette'),draft.boardPalette?.length?(en?'Board palette ':'Палитра мудборда ')+draft.boardPalette.join(', '):'']);
     add(heading.scene,prompts('scene','surface'));

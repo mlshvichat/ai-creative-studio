@@ -215,3 +215,12 @@ test('portrait series keeps shared reference rules in every shot and isolates di
    delete s.frames[2];
  }
 });
+
+test('visual methods produce bilingual instructions only in supported modes',async()=>{
+ const {methodText,visualMethods}=await import('../app/methods.mjs');
+ for(const m of visualMethods) for(const lang of ['ru','en']) for(const mode of ['creator','shoot','video'])
+   assert.equal(Boolean(methodText(m.id,mode,lang)),m.modes.includes(mode));
+ const d=newDraft();d.method='layers';
+ assert.match(buildPrompt('creator',d,'en'),/foreground/);
+ assert.equal(buildPrompt('editor',d,'en'),'');
+});

@@ -1,3 +1,4 @@
+import { methodText } from './methods.mjs';
 export const shootFrames=[
  ['Ростовой в движении','Full-length walking portrait','Покажи фигуру целиком в середине шага, оставь место по направлению движения','Frame the entire figure mid-stride with room in the direction of travel'],
  ['Поясной у окна','Window portrait','Сними по пояс рядом с окном; сохрани естественные пропорции','Frame from the waist up beside a window; preserve natural proportions'],
@@ -28,6 +29,6 @@ export function shootPrompts(s,lang='ru'){
  return s.selected.map(id=>{
    const frame=shootFrames[id], prefs=s.frames[id]||{};
    const details=Object.entries(frameSettings).filter(([key])=>id!==4||key==='hands').map(([key,entry])=>instruction(entry,prefs[key]));
-   return {id,title:frame[Number(en)],text:[en?'Create a single photograph in a consistent portrait session.':'Создай одну фотографию из единой портретной серии.',(en?'Reference: ':'Референс: ')+(s.file||(en?'attached original photo':'приложенное исходное фото')),shared+'.',frame[2+Number(en)]+'.',details.join('. ')+'.'].join('\n')};
+   return {id,title:frame[Number(en)],text:[en?'Create a single photograph in a consistent portrait session.':'Создай одну фотографию из единой портретной серии.',(en?'Reference: ':'Референс: ')+(s.file||(en?'attached original photo':'приложенное исходное фото')),shared+'.',methodText(s.method,'shoot',lang),frame[2+Number(en)]+'.',details.join('. ')+'.'].filter(Boolean).join('\n')};
  });
 }
