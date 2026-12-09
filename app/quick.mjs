@@ -19,12 +19,20 @@ export const goals={
   story:['Журнальная история','Журнальный кадр, передающий контекст и характер объекта','Editorial image revealing the context and character of the subject','moment'],
   cover:['Обложка','Обложка с чистой зоной для будущего заголовка','Cover image with a clean area for a future headline','atmosphere']
 };
-export function quickDraft(subject,index,goal,treatment) {
+export function quickDraft(subject,index,goal,treatment,wishes={}) {
   const item=subjects[subject]?.[index],purpose=goals[goal],look=treatments[treatment];
   if (!item || !purpose || !look) return null;
   const d=newDraft();
   [d.brief,d.briefEn]=item;
   d.concept=purpose[1];d.conceptEn=purpose[2];
   d.options={subject:[subject],idea:[purpose[3]],style:[look[1]],light:[look[2]],composition:[goal==='cover'?'negative':look[3]],lens:[look[4]],format:['portrait']};
+  for(const key of ['light','camera','mood','format','limits']) {
+    if (wishes[key]) d.options[key]=[wishes[key]];
+  }
+  if (wishes.subject?.trim()) {
+    d.brief=wishes.subject.trim();
+    d.briefEn='';
+  }
+  d.clientWish=wishes.note?.trim() || '';
   return d;
 }

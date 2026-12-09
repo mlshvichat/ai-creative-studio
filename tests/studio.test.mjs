@@ -128,3 +128,14 @@ test('visual choices alone produce a bilingual brief with subject, concept, ligh
   for(const phrase of ['Freshly prepared dish','candid moment','diffused','Omit lettering']) assert.ok(prompt.includes(phrase));
   assert.doesNotMatch(prompt,/car body|wheel|Automobile/i);
 });
+
+test('creative preferences override the default look and persist in bilingual output',async()=>{
+  const {quickDraft}=await import('../app/quick.mjs');
+  const draft=quickDraft('food',0,'ad','natural',{subject:'Fig tart',note:'Show the cut edge',light:'hard',camera:'top',format:'wide',limits:'noType'});
+  for(const lang of ['ru','en']){
+    const prompt=buildPrompt('creator',draft,lang);
+    for(const phrase of ['Fig tart','Show the cut edge','16:9']) assert.ok(prompt.includes(phrase));
+  }
+  assert.deepEqual(draft.options.light,['hard']);
+  assert.doesNotMatch(buildPrompt('creator',draft,'en'),/diffused side key|lemon tart/i);
+});

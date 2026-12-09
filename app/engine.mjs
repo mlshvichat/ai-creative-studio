@@ -60,8 +60,9 @@ export function buildPrompt(mode, draft, lang = 'ru') {
   const available = mode === 'editor' ? editor : creator;
   const hasText = ['brief','concept','exclusions'].some(field);
   const hasOptions = [...available, ...allGroups.filter(group => ['lens','aperture'].includes(group.id))].some(group => values(draft,group.id).length);
-  if (!hasText && !hasOptions && !draft.references.length && !(mode==='creator' && (profiles[draft.direction] || deliverables[draft.deliverable]))) return '';
+  if (!(mode==='creator' && tidy(draft.clientWish)) && !hasText && !hasOptions && !draft.references.length && !(mode==='creator' && (profiles[draft.direction] || deliverables[draft.deliverable]))) return '';
   result.push((mode === 'editor' ? heading.edit : heading.create)+'.');
+  if (mode==='creator') add(en?'Client priorities':'Пожелания автора',[draft.clientWish]);
   add(heading.brief,[...(mode==='creator'?prompts('subject'):[]),field('brief')]);
   if (mode === 'editor') {
     add(heading.change,prompts('depth','changes'));

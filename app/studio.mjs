@@ -148,7 +148,7 @@ function builder() {
   const previous=groups[index-1];
   const next=groups[index+1];
   const choices=group.options.filter(item=>(draft().options[group.id]||[]).includes(item.id)).map(item=>item.ru);
-  return '<div class="work-grid"><div class="main-column"><section class="directions guided"><div class="section-heading"><div><h1>Собери свой кадр</h1><p>Выбирай по картинкам. Любой шаг можно пропустить.</p><button class="button primary section-action" data-action="quick">Быстрый кадр '+icon('arrow')+'</button></div></div><label class="field"><span>Шаг '+(index+1)+' из '+groups.length+'</span><select id="shot-step" aria-label="Перейти к параметру">'+groups.map((item,i)=>'<option value="'+item.id+'" '+(item===group?'selected':'')+'>'+(i+1)+'. '+item.ru+((draft().options[item.id]||[]).length?' ✓':'')+'</option>').join('')+'</select></label><h2>'+group.ru+'</h2>'+cards(group,choices.length?draft().options[group.id]:[],view)+'<div class="step-footer">'+(previous?'<button class="button outline" data-action="step" data-id="'+previous.id+'">Назад</button>':'')+(next?'<button class="button primary" data-action="step" data-id="'+next.id+'">'+(choices.length?'Далее':'Пропустить')+' · '+next.ru+' '+icon('arrow')+'</button>':'<button class="button primary" data-action="jump-prompt">К промпту '+icon('arrow')+'</button>')+'</div></section><details class="extra-brief"><summary>Свои уточнения и референсы · необязательно</summary>'+details()+'</details></div>'+promptPanel()+'</div>';
+  return '<div class="work-grid"><div class="main-column"><section class="directions guided"><div class="section-heading"><div><h1>Собери свой кадр</h1><p>Выбирай по картинкам. Любой шаг можно пропустить.</p><button class="button primary section-action" data-action="quick">Быстрый кадр '+icon('arrow')+'</button>'+multiline('clientWish',draft().clientWish,'Моё пожелание · по желанию','Например, хочу подчеркнуть фактуру, а фон оставить спокойным')+'</div></div><label class="field"><span>Шаг '+(index+1)+' из '+groups.length+'</span><select id="shot-step" aria-label="Перейти к параметру">'+groups.map((item,i)=>'<option value="'+item.id+'" '+(item===group?'selected':'')+'>'+(i+1)+'. '+item.ru+((draft().options[item.id]||[]).length?' ✓':'')+'</option>').join('')+'</select></label><h2>'+group.ru+'</h2>'+cards(group,choices.length?draft().options[group.id]:[],view)+'<div class="step-footer">'+(previous?'<button class="button outline" data-action="step" data-id="'+previous.id+'">Назад</button>':'')+(next?'<button class="button primary" data-action="step" data-id="'+next.id+'">'+(choices.length?'Далее':'Пропустить')+' · '+next.ru+' '+icon('arrow')+'</button>':'<button class="button primary" data-action="jump-prompt">К промпту '+icon('arrow')+'</button>')+'</div></section><details class="extra-brief"><summary>Свои уточнения и референсы · необязательно</summary>'+details()+'</details></div>'+promptPanel()+'</div>';
 }
 function showStep(id) {
   if (!shotSteps.includes(id)) return;
@@ -196,6 +196,8 @@ function campaignView() {
     '<div class="tag-list">'+Object.entries(platformNames).map(([id,[name]])=>'<button class="tab '+(c.formats.includes(id)?'active':'')+'" data-action="platform" data-id="'+id+'" aria-pressed="'+c.formats.includes(id)+'">'+name+'</button>').join('')+'</div></div></div>'+promptPanel()+'</div>';
 }
 const lessons = [
+  ['identity','Сохранить внешность','Для замены фона или одежды обозначь область правки и сохрани исходное лицо. Маска позволяет сравнить защищённую область до и после. Новый ракурс требует отдельного референса и оценки сходства.','Составь бриф на замену одежды. Зафиксируй геометрию лица и попроси сравнить результат с исходником.','editor','protect','person'],
+  ['refine','Одна правка за проход','После первого кадра выбери одну наблюдаемую проблему: например, блик скрывает фактуру. Зафиксируй уже удачные решения и уточни только источник проблемы.','Собери две версии брифа: в первой замени фон, во второй измени только свет. Сравни края силуэта и читаемость лица.','editor','changes','minimal'],
   ['light','Форма через свет','Мягкий источник создаёт плавную границу тени. В жёстком свете эта граница читается графично. Характер перехода зависит от видимого размера источника относительно объекта.','Собери два одинаковых брифа и поменяй только мягкий свет на жёсткий. Сравни форму теней.','creator','light','minimal'],
   ['space','Свободное поле','Отрицательное пространство — часть кадра вокруг главного объекта. Оно управляет масштабом и помогает разместить рекламный заголовок.','Собери постер 4:5, смести объект влево и оставь чистое поле справа.','creator','composition','space'],
   ['lens','Фокусное расстояние','Фокусное расстояние задаёт угол обзора. Перспективу определяет положение камеры. Для одинакового размера объекта с объективом 85 мм отойди дальше, чем с 24 мм.','Сравни портретные промпты для 24 и 85 мм. Укажи положение камеры в каждом.','camera','lens','portrait'],
@@ -267,7 +269,18 @@ function homeView() {
 }
 function quickSheet(subject='food') {
   const select=(id,label,rows)=>'<label class="field"><span>'+label+'</span><select id="'+id+'">'+rows.map(([key,name])=>'<option value="'+key+'" '+(id==='quick-subject'&&key===subject?'selected':'')+'>'+name+'</option>').join('')+'</select></label>';
-  openDialog('<h2>Быстрый кадр</h2>'+select('quick-subject','Что снимаем',groupById('subject').options.map(o=>[o.id,o.ru]))+select('quick-item','Что именно',subjects[subject].map(([name],i)=>[i,name]))+select('quick-goal','Для чего',Object.entries(goals).map(([id,x])=>[id,x[0]]))+'<h3>Выбери подачу</h3><div class="quick-looks">'+Object.entries(treatments).map(([id,x])=>'<button class="home-tile" data-action="apply-quick" data-id="'+id+'">'+optionImage(groupById('style').options.find(o=>o.id===x[1]).image)+'<strong>'+x[0]+'</strong></button>').join('')+'</div><p class="muted">Выбор подачи создаст промпт. Предыдущий непустой черновик сохранится в проектах.</p>');
+  openDialog('<h2>Быстрый кадр</h2>'+select('quick-subject','Что снимаем',groupById('subject').options.map(o=>[o.id,o.ru]))+select('quick-item','Что именно',subjects[subject].map(([name],i)=>[i,name]))+select('quick-goal','Для чего',Object.entries(goals).map(([id,x])=>[id,x[0]]))+'<label class="field"><span>Свой объект или модель · по желанию</span><input id="quick-own" maxlength="240" placeholder="Например, тарт с инжиром"></label>'+('<h3>Базовая подача</h3><div class="quick-looks">'+Object.entries(treatments).map(([key,x])=>'<label class="home-tile">'+optionImage(groupById('style').options.find(o=>o.id===x[1]).image)+'<strong><input type="radio" name="quick-look" value="'+key+'" '+(key==='natural'?'checked':'')+'> '+x[0]+'</strong></label>').join('')+'</div>')+'<h3>Каким ты хочешь видеть кадр?</h3>'+['light','camera','mood','format','limits'].map(key=>select('wish-'+key,groupById(key).ru,[['','Оставить предложенное'],...groupById(key).options.map(o=>[o.id,o.ru])])).join('')+'<label class="field"><span>Что особенно важно? · по желанию</span><textarea id="quick-note" maxlength="800" placeholder="Например, хочу видеть срез и тонкую корочку"></textarea></label><details open><summary>Предпросмотр промпта</summary><div id="quick-preview" class="prompt-text"></div></details><button class="button primary" data-action="apply-quick">Использовать этот промпт</button><p class="muted">Предыдущий непустой черновик сохранится в проектах.</p>');
+  previewQuick();
+}
+function readQuick() {
+  const value=id=>modal.querySelector('#'+id).value;
+  const wishes=Object.fromEntries(['light','camera','mood','format','limits'].map(key=>[key,value('wish-'+key)]));
+  return quickDraft(value('quick-subject'),value('quick-item'),value('quick-goal'),modal.querySelector('[name=quick-look]:checked').value,{...wishes,subject:value('quick-own'),note:value('quick-note')});
+}
+function previewQuick() {
+  const preview=modal.querySelector('#quick-preview');
+  if(preview) preview.textContent=buildPrompt('creator',readQuick(),state.lang);
+
 }
 const views = {home:homeView,creator:builder,editor:builder,moodboard,camera:cameraView,video:videoView,campaign:campaignView,library,academy};
 const promptVisibility = typeof IntersectionObserver==='function' ? new IntersectionObserver(entries=>{
@@ -355,7 +368,7 @@ async function action(event) {
       else navigate(id);
       return;
     case 'apply-quick': {
-      const result=quickDraft(modal.querySelector('#quick-subject').value,modal.querySelector('#quick-item').value,modal.querySelector('#quick-goal').value,id);
+      const result=readQuick();
       if (!result) return;
       if (currentPrompt && !record('saved',draft().brief || 'Черновик Image Creator')) return;
       state.drafts.creator=result; activeGroup.creator='style'; save(); modal.close(); render();
@@ -493,6 +506,7 @@ document.addEventListener('keydown',event=>{
     shell.querySelector('.menu-button')?.focus();
   }
 });
+modal.addEventListener('input',previewQuick);
 document.addEventListener('input',event=>{
   const input=event.target;
   if (input.dataset.color!==undefined) {
@@ -517,7 +531,7 @@ document.addEventListener('change',event=>{
   const input=event.target;
   if (input.id==='quick-subject') {
     modal.querySelector('#quick-item').innerHTML=subjects[input.value].map(([name],i)=>'<option value="'+i+'">'+name+'</option>').join('');
-    return;
+    previewQuick(); return;
   }
   if (input.id==='shot-step') { showStep(input.value); return; }
   if (input.dataset.reference) {
