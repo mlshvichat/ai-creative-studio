@@ -1,3 +1,4 @@
+import { shootFrames, shootSettings, frameSettings, shootPrompts } from './shoot.mjs';
 import { editAreas, sizes, exercises, timedBeats } from './workshop.mjs';
 import { campaignFrames, campaignShots, clientBrief } from './campaign.mjs';
 import { subjects, goals, treatments, quickDraft, scenarios, scenarioDraft, galleryPrompts } from './quick.mjs';
@@ -31,6 +32,7 @@ const icons = {
 const icon = name => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[name]+'</svg>';
 const escape = text => String(text ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const sections = {
+  shoot:['Фотосессия по референсу','Портретная серия','camera'],
   home:['Главная','Студия','mood'],
   creator:['Image Creator','Создание изображений','image'],
   editor:['Image Editor','Редактирование изображений','edit'],
@@ -100,7 +102,7 @@ function navigation() {
     const [title,,symbol] = sections[id];
     return '<button class="nav-item '+(view===id?'active':'')+'" data-action="nav" data-id="'+id+'" '+(view===id?'aria-current="page"':'')+'>'+icon(symbol)+'<span>'+title+'</span></button>';
   }).join('');
-  return '<aside class="sidebar '+(menuOpen?'menu-open':'')+'" aria-label="Инструменты студии"><button class="brand" data-action="nav" data-id="home"><img src="assets/mark.svg" alt=""><span>AI Creative<br><strong>Studio</strong></span></button><div class="nav-group"><div class="nav-label">Инструменты</div>'+links(['home','creator','editor','moodboard','camera','video','campaign'])+'</div><div class="nav-group"><div class="nav-label">Ресурсы</div>'+links(['library','academy'])+'</div><div class="sidebar-foot"><span class="status-light"></span> Локальная студия</div></aside>';
+  return '<aside class="sidebar '+(menuOpen?'menu-open':'')+'" aria-label="Инструменты студии"><button class="brand" data-action="nav" data-id="home"><img src="assets/mark.svg" alt=""><span>AI Creative<br><strong>Studio</strong></span></button><div class="nav-group"><div class="nav-label">Инструменты</div>'+links(['home','creator','shoot','editor','moodboard','camera','video','campaign'])+'</div><div class="nav-group"><div class="nav-label">Ресурсы</div>'+links(['library','academy'])+'</div><div class="sidebar-foot"><span class="status-light"></span> Локальная студия</div></aside>';
 }
 function header() {
   const title = sections[view][0];
@@ -197,7 +199,7 @@ function builder() {
   const previous=groups[index-1];
   const next=groups[index+1];
   const choices=group.options.filter(item=>(draft().options[group.id]||[]).includes(item.id)).map(item=>item.ru);
-  return '<div class="work-grid"><div class="main-column"><section class="directions guided"><div class="section-heading"><div><h1>Собери свой кадр</h1><p>Выбирай по картинкам. Любой шаг можно пропустить.</p><button class="button primary section-action" data-action="quick">Быстрый кадр '+icon('arrow')+'</button>'+multiline('clientWish',draft().clientWish,'Моё пожелание · по желанию','Например, хочу подчеркнуть фактуру, а фон оставить спокойным')+'</div></div><label class="field"><span>Шаг '+(index+1)+' из '+groups.length+'</span><select id="shot-step" aria-label="Перейти к параметру">'+groups.map((item,i)=>'<option value="'+item.id+'" '+(item===group?'selected':'')+'>'+(i+1)+'. '+item.ru+((draft().options[item.id]||[]).length?' ✓':'')+'</option>').join('')+'</select></label><h2>'+group.ru+'</h2>'+(group.id==='composition'?draftPicker('shotSize','Крупность плана',Object.entries(sizes).map(([id,x])=>[id,x[0]])):'')+cards(group,choices.length?draft().options[group.id]:[],view)+(['subject','idea'].includes(group.id)?castingPanel(draft()):'')+'<div class="step-footer">'+(previous?'<button class="button outline" data-action="step" data-id="'+previous.id+'">Назад</button>':'')+(next?'<button class="button primary" data-action="step" data-id="'+next.id+'">'+(choices.length?'Далее':'Пропустить')+' · '+next.ru+' '+icon('arrow')+'</button>':'<button class="button primary" data-action="jump-prompt">К промпту '+icon('arrow')+'</button>')+'</div></section><details class="extra-brief"><summary>Свои уточнения и референсы · необязательно</summary>'+details()+'</details></div>'+promptPanel()+'</div>';
+  return '<div class="work-grid"><div class="main-column"><section class="directions guided"><div class="section-heading"><div><h1>Собери свой кадр</h1><p>Выбирай по картинкам. Любой шаг можно пропустить.</p><button class="button primary section-action" data-action="nav" data-id="shoot">Фотосессия по референсу</button> <button class="button primary section-action" data-action="quick">Быстрый кадр '+icon('arrow')+'</button>'+multiline('clientWish',draft().clientWish,'Моё пожелание · по желанию','Например, хочу подчеркнуть фактуру, а фон оставить спокойным')+'</div></div><label class="field"><span>Шаг '+(index+1)+' из '+groups.length+'</span><select id="shot-step" aria-label="Перейти к параметру">'+groups.map((item,i)=>'<option value="'+item.id+'" '+(item===group?'selected':'')+'>'+(i+1)+'. '+item.ru+((draft().options[item.id]||[]).length?' ✓':'')+'</option>').join('')+'</select></label><h2>'+group.ru+'</h2>'+(group.id==='composition'?draftPicker('shotSize','Крупность плана',Object.entries(sizes).map(([id,x])=>[id,x[0]])):'')+cards(group,choices.length?draft().options[group.id]:[],view)+(['subject','idea'].includes(group.id)?castingPanel(draft()):'')+'<div class="step-footer">'+(previous?'<button class="button outline" data-action="step" data-id="'+previous.id+'">Назад</button>':'')+(next?'<button class="button primary" data-action="step" data-id="'+next.id+'">'+(choices.length?'Далее':'Пропустить')+' · '+next.ru+' '+icon('arrow')+'</button>':'<button class="button primary" data-action="jump-prompt">К промпту '+icon('arrow')+'</button>')+'</div></section><details class="extra-brief"><summary>Свои уточнения и референсы · необязательно</summary>'+details()+'</details></div>'+promptPanel()+'</div>';
 }
 function showStep(id) {
   if (!shotSteps.includes(id)) return;
@@ -206,6 +208,15 @@ function showStep(id) {
   window.scrollTo(0,0);
 }
 const sectionIntro = (title,text) => '<div class="section-intro"><h1>'+title+'</h1><p>'+text+'</p></div>';
+function shootView(){
+ const s=state.shoot;
+ const controls=(fields,values,id='')=>Object.entries(fields).filter(([key])=>id!==4||key==='hands').map(([key,[label,...opts]])=>'<label class="field"><span>'+label+'</span><select data-shoot-setting="'+key+'" data-frame="'+id+'">'+opts.map(([name],i)=>'<option value="'+i+'" '+(i===(values[key]||0)?'selected':'')+'>'+name+'</option>').join('')+'</select></label>').join('');
+ const cards=shootFrames.map(([title],id)=>{
+   const selected=s.selected.includes(id);
+   return '<article><button class="home-tile" aria-pressed="'+selected+'" data-action="shoot-frame" data-id="'+id+'">'+optionImage('shoot-'+id)+'<strong>'+(selected?'✓ ':'')+title+'</strong></button>'+(selected?'<details><summary>Режиссура кадра</summary>'+controls(frameSettings,s.frames[id]||{},id)+'</details>':'')+'</article>';
+ }).join('');
+ return '<div class="work-grid"><div class="main-column">'+sectionIntro('Фотосессия по референсу','Выбери до пяти кадров. Лицо, одежда и свет задаются один раз для всей серии.')+'<section class="input-panel"><label class="field"><span>Исходное фото</span><input type="file" id="shoot-photo" accept="image/*"></label><p>'+escape(s.file||'Для ростовой серии подойдёт фото, где виден весь комплект одежды.')+'</p><p>Здесь сохраняется имя файла. При генерации приложи оригинал к каждому запросу.</p><details open><summary>Герой и свет серии</summary>'+controls(shootSettings,s.settings)+'</details></section><section class="input-panel"><h2>Кадры · '+s.selected.length+' из 5</h2><div class="series-frames">'+cards+'</div></section></div>'+promptPanel()+'</div>';
+}
 function cameraView() {
   const groups = [groupById('camera'),...optics];
   const group = groupById(activeGroup.camera);
@@ -332,7 +343,7 @@ function extendedPrompt(lang) {
     en?'Keep the product geometry, branding and core palette consistent. Reframe each asset and reserve safe space for the headline.':'Сохрани геометрию товара, брендинг и основные цвета во всех материалах. Перекадрируй материалы под каждую площадку и оставь место для заголовка.'
   ].filter(Boolean).join('\n\n');
 }
-const getPrompt = lang => isBuilder() ? buildPrompt(view,draft(),lang) : extendedPrompt(lang);
+const getPrompt = lang => view==='shoot'?shootPrompts(state.shoot,lang).map((f,i)=>(i+1)+'. '+f.title+'\n'+f.text).join('\n\n'):isBuilder() ? buildPrompt(view,draft(),lang) : extendedPrompt(lang);
 function refreshPrompt() {
   const container = document.querySelector('#prompt-content');
   if (!container) return;
@@ -354,6 +365,7 @@ function refreshPrompt() {
     const shots=campaignShots(state.campaign,state.lang);
     if(shots.length)container.insertAdjacentHTML('afterbegin','<div class="tag-list">'+shots.map(s=>'<button class="button subtle" data-action="copy-shot" data-id="'+s.id+'">Копировать · '+s.title+'</button>').join('')+'<button class="button outline" data-action="client-brief">Скачать бриф заказчику · HTML</button></div>');
   }
+  if(view==='shoot' && currentPrompt)container.insertAdjacentHTML('afterbegin','<div class="tag-list">'+shootPrompts(state.shoot,state.lang).map(f=>'<button class="button outline" data-action="shoot-copy" data-id="'+f.id+'">Копировать · '+f.title+'</button>').join('')+'</div>');
   for (const name of ['copy','save','export-prompt']) document.querySelector('[data-action="'+name+'"]').disabled = !currentPrompt;
 }
 function homeView() {
@@ -388,7 +400,7 @@ function previewQuick() {
   if(preview) preview.textContent=buildPrompt('creator',readQuick(),state.lang);
 
 }
-const views = {home:homeView,creator:builder,editor:builder,moodboard,camera:cameraView,video:videoView,campaign:campaignView,library,academy};
+const views = {shoot:shootView,home:homeView,creator:builder,editor:builder,moodboard,camera:cameraView,video:videoView,campaign:campaignView,library,academy};
 const promptVisibility = typeof IntersectionObserver==='function' ? new IntersectionObserver(entries=>{
   const panel=document.querySelector('#prompt-panel');
   const visible=entries.find(entry=>entry.target===panel);
@@ -483,6 +495,12 @@ async function action(event) {
       const url=URL.createObjectURL(new Blob([clientBrief(state.campaign,state.lang)],{type:'text/html;charset=utf-8'}));
       const link=document.createElement('a');link.href=url;link.download='campaign-brief-'+state.lang+'.html';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);return;
     }
+    case 'shoot-frame': {
+      const n=Number(id),chosen=state.shoot.selected;
+      if(!chosen.includes(n)&&chosen.length>=5){notify('Чтобы заменить кадр, сначала сними выбор с одного из пяти.');return;}
+      state.shoot.selected=chosen.includes(n)?chosen.filter(i=>i!==n):[...chosen,n];break;
+    }
+    case 'shoot-copy': {const f=shootPrompts(state.shoot,state.lang).find(f=>f.id===Number(id));if(f)await copy(f.text);return;}
     case 'scenario': {
       const model=scenarioDraft(id);
       if(!model) return;
@@ -689,6 +707,10 @@ document.addEventListener('input',event=>{
 });
 document.addEventListener('change',event=>{
   const input=event.target;
+  if(input.id==='shoot-photo'){if(input.files[0]){state.shoot.file=input.files[0].name;save();render();}return;}
+  if(input.dataset.shootSetting){const id=input.dataset.frame;
+    const obj=id===''?state.shoot.settings:(state.shoot.frames[id] ||= {});
+    obj[input.dataset.shootSetting]=Number(input.value);save();refreshPrompt();return;}
   if(input.dataset.decision){
     const {decision,topic}=input.dataset;
     const quick=modal.contains(input);

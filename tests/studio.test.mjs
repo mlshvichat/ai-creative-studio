@@ -203,3 +203,15 @@ test('shot scale, local edit boundaries and timing work on an otherwise empty dr
   draft.boardPalette=['#ff0000','#ffffff'];assert.match(buildPrompt('creator',draft,'ru'),/#ff0000, #ffffff/);
   assert.deepEqual(timedBeats('A\n\nB\nC',8),['0–2.67 s · A','2.67–5.33 s · B','5.33–8 s · C']);
 });
+
+test('portrait series keeps shared reference rules in every shot and isolates direction',async()=>{
+ const {freshShoot,shootPrompts}=await import('../app/shoot.mjs');
+ const s=freshShoot();s.file='ref.jpg';
+ for(const lang of ['ru','en']){
+   const before=shootPrompts(s,lang);assert.equal(before.length,5);
+   s.frames[2]={gaze:2};const after=shootPrompts(s,lang);
+   assert.ok(after.every(f=>f.text.includes('ref.jpg')));
+   assert.deepEqual(after.map((f,i)=>f.text!==before[i].text),[false,false,true,false,false]);
+   delete s.frames[2];
+ }
+});

@@ -1,8 +1,9 @@
+import { freshShoot } from './shoot.mjs';
 import { newDraft } from './engine.mjs';
 
 const key = 'creative-studio.v1';
 const defaults = () => ({
-  version:1, lang:'ru', drafts:{creator:newDraft(),editor:newDraft()},
+  version:1, shoot:freshShoot(), lang:'ru', drafts:{creator:newDraft(),editor:newDraft()},
   records:[], boards:[], progress:{}, mood:{cards:[],colors:['#ebff95','#432238','#a64f63','#141319']},
   video:{subject:'',motion:'Static shot',action:'',ratio:'9:16',duration:'6',scenes:'',transition:'Cut'},
   campaign:{product:'',audience:'',benefit:'',identity:'',formats:['feed'],deliverable:'series'}
