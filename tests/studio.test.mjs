@@ -155,3 +155,22 @@ test('portrait source gates age, restyling, reference and moment in both languag
   d.options.subject=['food'];
   assert.doesNotMatch(buildPrompt('creator',d,'en'),/denim jacket|Pauses before/);
 });
+
+test('all six subject briefs isolate the source, preserved attributes and replacement choices',async()=>{
+  const {subjectDecisions}=await import('../app/catalog.mjs');
+  for(const [topic,rows] of Object.entries(subjectDecisions)){
+    const d=newDraft();
+    d.options.subject=[topic];
+    d.references=[{role:'product',name:'sample.webp',subject:topic}];
+    d.subjectPlans={[topic]:{source:'ref',0:'b'}};
+    for(const lang of ['ru','en']){
+      const prompt=buildPrompt('creator',d,lang);
+      assert.ok(prompt.includes(rows[0][lang==='ru'?4:5]));
+      assert.ok(prompt.includes('sample.webp'));
+    }
+    d.subjectPlans[topic].source='new';
+    assert.doesNotMatch(buildPrompt('creator',d),/sample.webp|Сохрани по исходному фото/);
+    d.options.subject=['person'];
+    assert.doesNotMatch(buildPrompt('creator',d),/sample.webp|Решения об объекте/);
+  }
+});

@@ -143,3 +143,49 @@ export function portraitKeys(draft) {
   if(draft.options.idea?.includes('moment')) keys.push('action');
   return keys;
 }
+
+export const subjectDecisions = {
+  object:[
+    ['Форма корпуса','body shape','Цилиндрический корпус','Cylindrical body','Прямоугольный корпус','Rectangular body'],
+    ['Материал','material','Матовое стекло','Frosted glass','Анодированный алюминий','Anodized aluminum'],
+    ['Упаковка','packaging','Картонный футляр','Cardboard sleeve','Без внешней упаковки','No outer packaging'],
+    ['Маркировка','label design','Чистая поверхность','Unmarked surface','Рельефный знак без текста','Embossed symbol without text']],
+  food:[
+    ['Ингредиенты','ingredients','Свежие ягоды как акцент','Fresh berries as an accent','Свежая зелень как акцент','Fresh herbs as an accent'],
+    ['Порция','portion','Одна порция','Single serving','Блюдо для компании','Sharing portion'],
+    ['Посуда','tableware','Белая фарфоровая тарелка','White porcelain plate','Каменная чаша','Stoneware bowl'],
+    ['Сервировка','plating','Видимый срез','Expose a cut surface','Цельное блюдо','Serve the dish intact']],
+  place:[
+    ['Планировка','layout','Открытое пространство','Open floor plan','Камерные отдельные зоны','Intimate separated areas'],
+    ['Окна','windows','Остекление от пола','Floor-to-ceiling glazing','Узкие высокие окна','Tall narrow windows'],
+    ['Мебель','furniture','Низкая мягкая мебель','Low upholstered furniture','Лёгкая деревянная мебель','Lightweight wooden furniture'],
+    ['Отделка','finishes','Известковая штукатурка','Limewash finish','Открытый бетон','Exposed concrete']],
+  land:[
+    ['Рельеф','landforms','Долина между горами','Mountain valley','Пологий берег','Gently sloping shore'],
+    ['Сезон','season','Ранняя весна','Early spring','Поздняя осень','Late autumn'],
+    ['Погода','weather','Ясное небо','Clear sky','После дождя','Just after rainfall'],
+    ['Время суток','time of day','Рассвет','Daybreak','Сумерки','Twilight'],
+    ['Точка съёмки','viewpoint','С уровня тропы','Trail-level viewpoint','С обзорной площадки','Elevated lookout']],
+  vehicle:[
+    ['Модель и поколение','model and generation','Современный городской седан','Modern city sedan','Классическое двухдверное купе','Classic two-door coupe'],
+    ['Кузов','bodywork','Заводской кузов','Factory bodywork','Расширенные арки','Flared wheel arches'],
+    ['Цвет','paint color','Глубокий графит','Deep graphite paint','Серебристый металлик','Metallic silver paint'],
+    ['Диски','wheels','Золотые многоспицевые диски','Gold multi-spoke wheels','Серебристые пятиспицевые диски','Silver five-spoke wheels']],
+  form:[
+    ['Силуэт','silhouette','Переплетённые кольца','Interlocking rings','Складчатая лента','Folded ribbon'],
+    ['Ритм','rhythm','Равномерное повторение','Even repetition','Нарастающий шаг','Progressively increasing spacing'],
+    ['Материал','material','Полированный хром','Polished chrome','Полупрозрачная смола','Translucent resin'],
+    ['Палитра формы','form palette','Сине-серая гамма','Blue-gray color family','Янтарные оттенки','Amber tones']]
+};
+export function subjectPlan(model, en=false) {
+  const subject=model.options.subject?.[0], rows=subjectDecisions[subject], picks=model.subjectPlans?.[subject];
+  if (!rows || !['new','ref'].includes(picks?.source)) return [];
+  const ref=picks.source==='ref';
+  const lines=[ref?(en?'Use the subject reference as the starting point':'Возьми объект с исходного фото за основу'):(en?'Create an original subject from scratch':'Создай новый объект с нуля')];
+  rows.forEach(([ru,english,a,b,c,d],i)=>{
+    const value=picks[i] || (ref?'keep':'auto');
+    if(ref&&value==='keep') lines.push(en?'Match the reference for '+english:'Сохрани по исходному фото: '+ru.toLowerCase());
+    if(value==='a'||value==='b') lines.push(value==='a'?(en?b:a):(en?d:c));
+  });
+  return lines;
+}

@@ -1,5 +1,5 @@
 import { directionFor, profiles, deliverables } from './direction.mjs';
-import { allGroups, creator, editor, portraitFields, portraitKeys } from './catalog.mjs';
+import { allGroups, creator, editor, portraitFields, portraitKeys, subjectPlan } from './catalog.mjs';
 
 export const newDraft = () => ({ brief:'', briefEn:'', concept:'', conceptEn:'', exclusions:'', exclusionsEn:'', references:[], options:{} });
 const findGroup = id => allGroups.find(group => group.id === id);
@@ -68,17 +68,19 @@ export function buildPrompt(mode, draft, lang = 'ru') {
   const available = mode === 'editor' ? editor : creator;
   const hasText = ['brief','concept','exclusions'].some(field);
   const hasOptions = [...available, ...allGroups.filter(group => ['lens','aperture'].includes(group.id))].some(group => values(draft,group.id).length);
-  if (!(mode==='creator' && tidy(draft.clientWish)) && !hasText && !hasOptions && !draft.references.length && !(mode==='creator' && (profiles[draft.direction] || deliverables[draft.deliverable]))) return '';
+  if (!(mode==='editor' && draft.creatorSubject?.[lang]) && !(mode==='creator' && tidy(draft.clientWish)) && !hasText && !hasOptions && !draft.references.length && !(mode==='creator' && (profiles[draft.direction] || deliverables[draft.deliverable]))) return '';
   result.push((mode === 'editor' ? heading.edit : heading.create)+'.');
   if (mode==='creator') add(en?'Client priorities':'Пожелания автора',[draft.clientWish]);
   add(heading.brief,[...(mode==='creator'?prompts('subject'):[]),field('brief')]);
   if (mode === 'editor') {
+    if(draft.creatorSubject?.[lang]) result.push(draft.creatorSubject[lang]);
     add(heading.change,prompts('depth','changes'));
     add(heading.preserve,prompts('protect'));
     if (values(draft,'changes').length) add(en?'Retouch acceptance criteria':'Критерии готовности',[
       en?'Compare the result with the source at the same scale. Check edited boundaries for halos, repeated textures and inconsistent grain. Keep unaffected details intact unless a selected operation requires a change':'Сверь результат с исходником в одном масштабе. На границах правки проверь ореолы, повторы фактуры и неоднородность зерна. Сохрани детали вне области изменений, если выбранная операция не требует их менять'
     ]);
   } else {
+    add(en?'Subject design':'Решения об объекте',subjectPlan(draft,en));
     const character=draft.portrait || {};
     const keys=portraitKeys(draft);
     const portraitLines=keys.map(key=>{
@@ -108,6 +110,12 @@ export function buildPrompt(mode, draft, lang = 'ru') {
     style:'Возьми из стилевого референса тон и визуальную подачу, сохрани собственный объект'
   };
   add(heading.reference,draft.references.flatMap(reference => {
+    const topic=draft.options.subject?.[0];
+    const source=topic==='person'?draft.portrait?.source:draft.subjectPlans?.[topic]?.source;
+    if(mode==='creator' && reference.role!=='style'){
+      if(reference.subject && reference.subject!==topic || source==='new') return [];
+      if(source==='ref' && reference.role!=='person') return [(en?'Apply the selected reference decisions to ':'Примени выбранные правила сохранения и замены к фото ')+reference.name];
+    }
     if(reference.role!=='person') return [references[reference.role] || references.style];
     if(mode!=='creator'||!portraitKeys(draft).includes('face')) return [];
     return [en?'Use the attached portrait ('+reference.name+') for the character decisions above':'Используй приложенный портрет («'+reference.name+'») для выбранных выше решений о персонаже'];

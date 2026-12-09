@@ -1,5 +1,5 @@
 import { subjects, goals, treatments, quickDraft } from './quick.mjs';
-import { allGroups, creator, editor, optics, paletteOptions, portraitFields, portraitKeys } from './catalog.mjs';
+import { allGroups, creator, editor, optics, paletteOptions, portraitFields, portraitKeys, subjectDecisions } from './catalog.mjs';
 import { buildPrompt, conflict, exampleDraft, newDraft, selectOption } from './engine.mjs';
 import { makeId, repository } from './storage.mjs';
 import { initializeTelegram } from './telegram.mjs';
@@ -161,7 +161,17 @@ function chooseCharacter(previous,key,value){
   const defaults=key==='source'&&value==='ref'?{face:'keep',hairRule:'keep',clothesRule:'keep'}:{};
   return {...defaults,...previous,[key]:value};
 }
+function subjectPanel(model,subject) {
+  const picks=model.subjectPlans?.[subject] || {};
+  const select=(key,label,options,selected)=>'<label class="field"><span>'+label+'</span><select data-decision="'+key+'" data-topic="'+subject+'">'+options.map(([id,title])=>'<option value="'+id+'" '+(id===selected?'selected':'')+'>'+title+'</option>').join('')+'</select></label>';
+  const ref=picks.source==='ref';
+  const rows=subjectDecisions[subject].map(([label,,a,,b],i)=>select(i,label,[...(ref?[['keep','Сохранить по фото']]:[]),['auto','На усмотрение генератора'],['a',a],['b',b]],picks[i] || (ref?'keep':'auto')));
+  return select('source','Откуда берём объект?',[['','Выбери источник'],['new','Создать с нуля'],['ref','Взять за основу фото']],picks.source || '')+(picks.source?rows.join(''):'')+(ref?'<p>Приложи исходное фото вместе с промптом в генераторе.</p>':'');
+}
 function castingPanel(model, quick=false) {
+  const subject=model.options.subject?.[0];
+  if(subjectDecisions[subject]) return subjectPanel(model,subject);
+  if(subject!=='person') return '';
   const picks=model.portrait || {};
   const fields=portraitKeys(model).map(key=>{
     const [label,choices]=portraitFields[key];
@@ -174,7 +184,7 @@ function castingPanel(model, quick=false) {
 function builder() {
   if (view==='editor') {
     const group=groupById(activeGroup.editor);
-    return '<div class="work-grid"><div class="main-column">'+hero()+'<section class="directions"><h2>Параметры редактирования</h2>'+tabs(editor,group.id)+cards(group,draft().options[group.id]||[],view)+'</section>'+details()+'</div>'+promptPanel()+'</div>';
+    return '<div class="work-grid"><div class="main-column">'+hero()+subjectTransfer(draft())+'<section class="directions"><h2>Параметры редактирования</h2>'+tabs(editor,group.id)+cards(group,draft().options[group.id]||[],view)+'</section>'+details()+'</div>'+promptPanel()+'</div>';
   }
   const groups=shotSteps.map(groupById);
   const index=Math.max(0,shotSteps.indexOf(activeGroup.creator));
@@ -208,10 +218,14 @@ function moodboard() {
 function choices(target,key,label,options) {
   return '<label class="field"><span>'+label+'</span><select data-field="'+key+'" data-target="'+target+'">'+options.map(([id,name])=>'<option value="'+id+'" '+(state[target][key]===id?'selected':'')+'>'+name+'</option>').join('')+'</select></label>';
 }
+function subjectTransfer(model) {
+  const linked=model.creatorSubject;
+  return '<div class="tag-list"><button class="button outline" data-action="use-subject">'+(linked?'Обновить объект из Image Creator':'Взять объект из Image Creator')+'</button>'+(linked?'<button class="button subtle" data-action="unlink-subject">Убрать объект</button>':'')+'</div>'+(linked?'<p>'+escape(linked[state.lang])+'</p>':'');
+}
 function videoView() {
   const v = state.video;
   return '<div class="work-grid"><div class="main-column">'+sectionIntro('Video Creator','Задай движения, длительность и порядок сцен для видеогенератора.')+
-    '<div class="input-panel">'+multiline('subject',v.subject,'Объект и исходный кадр','Для анимации изображения опиши его и приложи к генератору','video')+
+    '<div class="input-panel">'+subjectTransfer(v)+multiline('subject',v.subject,'Объект и исходный кадр','Для анимации изображения опиши его и приложи к генератору','video')+
     choices('video','motion','Движение камеры',[['Static shot','Статичная камера'],['Slow push-in','Плавный наезд'],['Tracking shot','Сопровождение'],['Orbit shot','Облёт'],['Crane rise','Подъём камеры']])+
     multiline('action',v.action,'Движение объекта и эффекты','Флакон медленно вращается, блики движутся по граням','video')+
     '<div class="form-row">'+choices('video','duration','Длительность',[['4','4 сек.'],['6','6 сек.'],['8','8 сек.'],['12','12 сек.'],['15','15 сек.']])+choices('video','ratio','Формат',[['9:16','9:16'],['16:9','16:9'],['1:1','1:1']])+'</div>'+
@@ -222,7 +236,7 @@ const platformNames = {feed:['Лента · 4:5','Feed · 4:5'],stories:['Storie
 function campaignView() {
   const c = state.campaign;
   return '<div class="work-grid"><div class="main-column">'+sectionIntro('Campaign Studio','Собери рекламный бриф и адаптации для площадок в одном визуальном направлении.')+
-    '<div class="input-panel">'+multiline('product',c.product,'Товар','Марка, модель, отличительные детали','campaign')+
+    '<div class="input-panel">'+subjectTransfer(c)+multiline('product',c.product,'Товар','Марка, модель, отличительные детали','campaign')+
     multiline('audience',c.audience,'Аудитория и задача','Кому показываем и какой реакции ждём','campaign')+
     multiline('benefit',c.benefit,'Главное обещание','Одна подтверждённая характеристика товара','campaign')+
     multiline('identity',c.identity,'Правила визуальной идентичности','Фирменный цвет, упаковка, маркировка, палитра','campaign')+
@@ -257,13 +271,13 @@ function extendedPrompt(lang) {
   const line = (ru,eng,value) => value?.trim() ? (en?eng:ru)+': '+value.trim() : '';
   if (view==='video') {
     const v = state.video;
-    if (![v.subject,v.action,v.scenes].some(text=>text.trim())) return '';
+    if (!v.creatorSubject && ![v.subject,v.action,v.scenes].some(text=>text.trim())) return '';
     const cameraRu = {'Static shot':'статичная камера','Slow push-in':'плавный наезд','Tracking shot':'сопровождение','Orbit shot':'облёт','Crane rise':'подъём камеры'};
     const transitionRu = {Cut:'склейка','Match cut':'склейка по форме',Dissolve:'наплыв'};
     const storyboard = v.scenes.split('\n').map(scene=>scene.trim()).filter(Boolean);
     const tooMany = storyboard.length > Number(v.duration);
     return [en?'Generate a continuous cinematic video.':'Создай кинематографичное видео.',
-      line('Исходный кадр и объект','Opening frame and subject',v.subject),
+      v.creatorSubject?.[lang],line('Исходный кадр и объект','Opening frame and subject',v.subject),
       line('Движение камеры','Camera movement',en?v.motion:cameraRu[v.motion]),
       line('Движение и эффекты','Action and effects',v.action),
       line('Выходной формат','Output',v.ratio+' · '+v.duration+' '+(en?'s':'сек.')),
@@ -274,13 +288,13 @@ function extendedPrompt(lang) {
     ].filter(Boolean).join('\n\n');
   }
   const c = state.campaign;
-  if (![c.product,c.audience,c.benefit,c.identity].some(text=>text.trim())) return '';
+  if (!c.creatorSubject && ![c.product,c.audience,c.benefit,c.identity].some(text=>text.trim())) return '';
   const deliveries = {
     series:['Серия: главный кадр, деталь продукта, кадр в контексте.','Image series: hero shot, product detail and contextual shot.'],
     film:['Ролик: вступление, раскрытие пользы продукта, финальный кадр под бренд.','Ad film: opening hook, product benefit reveal and branded end frame.']
   };
   return [en?'Develop one unifying campaign concept.':'Разработай единую концепцию кампании.',
-    line('Товар','Product',c.product),line('Аудитория и задача','Audience and objective',c.audience),
+    c.creatorSubject?.[lang],line('Товар','Product',c.product),line('Аудитория и задача','Audience and objective',c.audience),
     line('Главное обещание','Primary benefit',c.benefit),line('Визуальная идентичность','Visual identity',c.identity),
     ...(c.deliverable==='both'?Object.values(deliveries):[deliveries[c.deliverable]]).map(item=>item[Number(en)]),
     line('Адаптации','Adaptations',c.formats.map(id=>platformNames[id][Number(en)]).join(', ')),
@@ -307,7 +321,9 @@ function comparisonChoices(key,subject) {
   return '<fieldset class="study"><legend>'+group.ru+'</legend><p>'+cue+'</p><label class="study-auto"><input type="radio" name="wish-'+key+'" value="" checked> Оставить предложенное</label><div class="study-grid">'+group.options.map(o=>'<label class="study-card">'+themeImage(key,o,subject)+'<strong><input type="radio" name="wish-'+key+'" value="'+o.id+'"> '+o.ru+'</strong></label>').join('')+'</div></fieldset>';
 }
 let quickPortrait={};
+let quickPlans={};
 function quickSheet(subject='food') {
+  quickPlans=JSON.parse(JSON.stringify(state.drafts.creator.subjectPlans || {}));
   quickPortrait={...state.drafts.creator.portrait};
   const select=(id,label,rows)=>'<label class="field"><span>'+label+'</span><select id="'+id+'">'+rows.map(([key,name])=>'<option value="'+key+'" '+(id==='quick-subject'&&key===subject?'selected':'')+'>'+name+'</option>').join('')+'</select></label>';
   openDialog('<h2>Быстрый кадр</h2>'+select('quick-subject','Что снимаем',groupById('subject').options.map(o=>[o.id,o.ru]))+select('quick-item','Что именно',subjects[subject].map(([name],i)=>[i,name]))+select('quick-goal','Для чего',Object.entries(goals).map(([id,x])=>[id,x[0]]))+'<div id="quick-casting"></div><label class="field"><span>Свой объект или модель · по желанию</span><input id="quick-own" maxlength="240" placeholder="Например, тарт с инжиром"></label>'+('<h3>Базовая подача</h3><div class="quick-looks">'+Object.entries(treatments).map(([key,x])=>'<label class="home-tile">'+themeImage('style',groupById('style').options.find(o=>o.id===x[1]),subject)+'<strong><input type="radio" name="quick-look" value="'+key+'" '+(key==='natural'?'checked':'')+'> '+x[0]+'</strong></label>').join('')+'</div>')+'<h3>Каким ты хочешь видеть кадр?</h3>'+comparisonChoices('light',subject)+comparisonChoices('camera',subject)+['mood','format','limits'].map(key=>select('wish-'+key,groupById(key).ru,[['','Оставить предложенное'],...groupById(key).options.map(o=>[o.id,o.ru])])).join('')+'<label class="field"><span>Что особенно важно? · по желанию</span><textarea id="quick-note" maxlength="800" placeholder="Например, хочу видеть срез и тонкую корочку"></textarea></label><details open><summary>Предпросмотр промпта</summary><div id="quick-preview" class="prompt-text"></div></details><button class="button primary" data-action="apply-quick">Использовать этот промпт</button><p class="muted">Предыдущий непустой черновик сохранится в проектах.</p>');
@@ -319,7 +335,7 @@ function readQuick() {
   const value=id=>modal.querySelector('#'+id).value;
   const wishes=Object.fromEntries(['light','camera','mood','format','limits'].map(key=>[key,['light','camera'].includes(key)?modal.querySelector('[name=wish-'+key+']:checked').value:value('wish-'+key)]));
   const result=quickDraft(value('quick-subject'),value('quick-item'),value('quick-goal'),modal.querySelector('[name=quick-look]:checked').value,{...wishes,subject:value('quick-own'),note:value('quick-note')});
-  if(result) result.portrait={...quickPortrait};
+  if(result){result.portrait={...quickPortrait};result.subjectPlans=quickPlans;}
   return result;
 }
 function previewQuick() {
@@ -419,6 +435,16 @@ async function action(event) {
       state.drafts.creator=result; activeGroup.creator='style'; save(); modal.close(); render();
       document.querySelector('#prompt-panel')?.scrollIntoView({block:'start'}); return;
     }
+    case 'use-subject': {
+      const source=state.drafts.creator;
+      const topic=source.options.subject?.[0];
+      if(!topic){notify('Сначала выбери объект в Image Creator');return;}
+      const model=view==='editor'?draft():state[view];
+      const subjectDraft={...newDraft(),brief:source.brief,briefEn:source.briefEn,options:{subject:[topic]},portrait:source.portrait,subjectPlans:source.subjectPlans,references:source.references};
+      model.creatorSubject=Object.fromEntries(['ru','en'].map(lang=>[lang,buildPrompt('creator',subjectDraft,lang).split('\n\n').slice(1).join('\n\n')]));
+      break;
+    }
+    case 'unlink-subject': delete (view==='editor'?draft():state[view]).creatorSubject; break;
     case 'nav': navigate(id); return;
     case 'menu':
       menuOpen = !menuOpen;
@@ -574,6 +600,15 @@ document.addEventListener('input',event=>{
 });
 document.addEventListener('change',event=>{
   const input=event.target;
+  if(input.dataset.decision){
+    const {decision,topic}=input.dataset;
+    const quick=modal.contains(input);
+    const plans=quick?quickPlans:(draft().subjectPlans ||= {});
+    const picks=plans[topic] ||= {};
+    picks[decision]=input.value;
+    if(quick){updateQuickCasting();previewQuick();}else{save();render();}
+    return;
+  }
   if(input.dataset.cast){
     if(modal.contains(input)){quickPortrait=chooseCharacter(quickPortrait,input.dataset.cast,input.value);updateQuickCasting();previewQuick();}
     else {draft().portrait=chooseCharacter(draft().portrait,input.dataset.cast,input.value);save();render();}
@@ -599,7 +634,7 @@ document.addEventListener('change',event=>{
     for (const file of images.slice(0,slots)) {
       const id = makeId();
       references.set(id,URL.createObjectURL(file));
-      draft().references.push({id,name:file.name,role:view==='editor'&&!draft().references.length?'base':view==='creator'&&draft().options.subject?.includes('person')&&draft().portrait?.source==='ref'?'person':'product'});
+      draft().references.push({id,name:file.name,subject:view==='creator'?draft().options.subject?.[0]:undefined,role:view==='editor'&&!draft().references.length?'base':view==='creator'&&draft().options.subject?.includes('person')&&draft().portrait?.source==='ref'?'person':'product'});
     }
     if (images.length>slots) notify('Можно добавить до восьми референсов.');
   } else return;
