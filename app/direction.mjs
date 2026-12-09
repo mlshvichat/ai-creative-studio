@@ -1,9 +1,24 @@
 export const profiles = {
+  portrait:{
+    label:'Портрет', en:'Portrait', image:'person', match:/портрет|portrait/i,
+    identity:['Передай характер через взгляд, положение головы и небольшую асимметрию мимики','Express character through gaze, head position and subtle facial asymmetry'],
+    craft:['Выдели глаза тональным контрастом. Сохрани переходы тона на скулах, естественную фактуру кожи и отдельные пряди вдоль контура лица','Draw attention to the eyes through local contrast. Retain tonal transitions across the cheekbones, natural skin texture and individual strands along the face']
+  },
+  food:{
+    label:'Еда', en:'Food', image:'food', match:/блюдо|гастроном|plated dish/i,
+    identity:['Покажи главный ингредиент и характер его приготовления. Сделай различимыми фактуры на срезе и поверхности','Show the main ingredient and how it was prepared. Distinguish the texture of its surface from the texture of its cut edge'],
+    craft:['Расположи гарнир так, чтобы он открывал главный ингредиент. Распредели блики по фактуре: влажные участки ловят свет, сухие сохраняют матовый рельеф','Arrange the garnish to reveal the main ingredient. Place highlights on moist surfaces and retain matte relief on dry ones']
+  },
+  landscape:{
+    label:'Пейзаж', en:'Landscape', image:'land', match:/пейзаж|landscape/i,
+    identity:['Дай зрителю ориентир масштаба в самой местности. Сохрани характерный силуэт рельефа','Establish scale with a feature of the terrain itself. Preserve the distinctive outline of the land'],
+    craft:['Раздели планы перекрытиями и разницей локального контраста. Ослабь мелкие детали по мере удаления, сохрани читаемую границу горизонта','Separate depth planes through overlap and differences in local contrast. Reduce fine detail with distance and keep the horizon legible']
+  },
   automotive:{
     label:'Автомобиль', en:'Automotive', image:'automotive',
     match:/автомобил|автосалон|седан|кроссовер|рено|renault|dealership|sedan|automotive|vehicle/i,
-    identity:['Сохрани кузов, оптику и пропорции указанного поколения. Выполни перечисленные в брифе изменения, остальные заводские детали оставь узнаваемыми','Match the bodywork, lamps and proportions of the specified generation. Apply the modifications in the brief while retaining the other production details'],
-    craft:['Проведи отражение вдоль плечевой линии кузова так, чтобы читались изгиб панели и стыки дверей. Согласуй перспективу дисков с плоскостью колёс и покажи контакт шин с покрытием','Let a reflection trace the shoulder line and reveal the panel curvature and door seams. Align rim ellipses with the wheel planes and ground the tires with contact shadows']
+    identity:['Сохрани пропорции, оптику и конструктивные признаки выбранной модели. Выполни перечисленные в брифе изменения, остальные заводские детали оставь узнаваемыми','Retain the proportions, lamps and distinguishing construction details of the chosen model. Apply the modifications in the brief while retaining the other production details'],
+    craft:['Покажи изгибы панелей по форме отражений. Согласуй перспективу дисков с плоскостью колёс и покажи контакт шин с покрытием','Use reflections to reveal panel curvature. Align rim ellipses with the wheel planes and ground the tires with contact shadows']
   },
   product:{
     label:'Предмет',en:'Still life',image:'ruby',match:/флакон|парфюм|упаковк|смартфон|iphone|perfume|bottle|packaging|smartphone/i,
@@ -26,7 +41,9 @@ export function directionFor(draft) {
   if(draft.direction==='manual') return null;
   if(Object.hasOwn(profiles,draft.direction)) return draft.direction;
   const subject=[draft.brief,draft.briefEn].filter(Boolean).join(' ');
-  return Object.keys(profiles).find(key=>profiles[key].match.test(subject)) || null;
+  const category = draft.options?.subject?.[0];
+  const categories = {person:'portrait',food:'food',object:'product',place:'interior',land:'landscape',form:'abstract',vehicle:'automotive'};
+  return categories[category] || Object.keys(profiles).find(key=>profiles[key].match.test(subject)) || null;
 }
 
 export const deliverables = {
