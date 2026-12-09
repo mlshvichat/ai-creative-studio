@@ -37,14 +37,14 @@ export const creator = [
     option('negative','Свободное поле','Negative space','space','Часть кадра оставлена пустой для воздуха и текста.','Для рекламных баннеров и заголовков.','Оставь справа чистое поле под заголовок','Leave clean negative space on the right for headline placement')
   ]},
   { id:'light', ru:'Освещение', en:'Lighting', options:[
-    option('soft','Мягкий свет','Soft light','editorial','Плавные переходы в тенях и широкие блики.','Для кожи, матовых поверхностей и спокойной эстетики.','Большой рассеянный источник сбоку, мягкие тени','Large diffused side key with soft shadows'),
-    option('hard','Жёсткий свет','Hard light','minimal','Резкая граница тени и высокое локальное разделение тонов.','Для скульптурной формы и графичной рекламы.','Небольшой направленный источник создаёт чёткие тени','Small directional light creates sharply defined shadows'),
-    option('rim','Контровой свет','Rim light','cinema','Подсвечивает силуэт сзади.','Для отделения тёмного объекта от тёмного фона.','Контровой источник очерчивает силуэт, мягкое заполнение сохраняет детали','Rim light defines the silhouette while soft fill retains detail')
+    option('soft','Мягкий свет','Soft light','study-soft','Плавные переходы в тенях и широкие блики.','Для кожи, матовых поверхностей и спокойной эстетики.','Большой рассеянный источник сбоку, мягкие тени','Large diffused side key with soft shadows'),
+    option('hard','Жёсткий свет','Hard light','study-hard','Резкая граница тени и высокое локальное разделение тонов.','Для скульптурной формы и графичной рекламы.','Небольшой направленный источник создаёт чёткие тени','Small directional light creates sharply defined shadows'),
+    option('rim','Контровой свет','Rim light','study-rim','Подсвечивает силуэт сзади.','Для отделения тёмного объекта от тёмного фона.','Контровой источник очерчивает силуэт, мягкое заполнение сохраняет детали','Rim light defines the silhouette while soft fill retains detail')
   ]},
   { id:'camera', ru:'Ракурс', en:'Camera angle', options:[
-    option('front','Фронтальный','Eye level','ruby','Камера на уровне центра объекта.','Для каталога и точного чтения маркировки.','Камера на уровне центра объекта, фронтальный вид','Eye-level camera facing the subject directly'),
-    option('low','Нижний ракурс','Low angle','low','Камера смотрит вверх, передний план кажется массивнее.','Для монументальных продуктовых кадров.','Камера немного ниже объекта с лёгким наклоном вверх','Place the camera slightly below the subject and tilt upward'),
-    option('top','Вид сверху','Overhead','top','Камера направлена перпендикулярно поверхности.','Для плоских раскладок, наборов и ассортимента.','Вид сверху строго под 90°, плоскость раскладки параллельна сенсору','True 90° overhead view with the layout plane parallel to the sensor')
+    option('front','Фронтальный','Eye level','study-front','Камера на уровне центра объекта.','Для каталога и точного чтения маркировки.','Камера на уровне центра объекта, фронтальный вид','Eye-level camera facing the subject directly'),
+    option('low','Нижний ракурс','Low angle','study-low','Камера смотрит вверх, передний план кажется массивнее.','Для монументальных продуктовых кадров.','Камера немного ниже объекта с лёгким наклоном вверх','Place the camera slightly below the subject and tilt upward'),
+    option('top','Вид сверху','Overhead','study-top','Камера направлена перпендикулярно поверхности.','Для плоских раскладок, наборов и ассортимента.','Вид сверху строго под 90°, плоскость раскладки параллельна сенсору','True 90° overhead view with the layout plane parallel to the sensor')
   ]},
   { id:'palette',ru:'Палитра',en:'Palette',options:[
     option('warm','Тёплые нейтрали','Warm neutrals','editorial','Песочный, кремовый и тёплый серый.','Для интерьера, ухода и натуральных материалов.','Палитра тёплых нейтралей: кремовый, песочный, тёплый серый','Warm neutral palette: cream, sand and warm grey'),
