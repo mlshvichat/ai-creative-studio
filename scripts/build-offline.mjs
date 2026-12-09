@@ -2,7 +2,7 @@ import { readFile, readdir, writeFile } from 'node:fs/promises';
 
 const root = new URL('../app/',import.meta.url);
 const read = relative => readFile(new URL(relative,root),'utf8');
-const modules = ['catalog.mjs','direction.mjs','engine.mjs','quick.mjs','storage.mjs','telegram.mjs','studio.mjs'];
+const modules = ['campaign.mjs','catalog.mjs','direction.mjs','engine.mjs','quick.mjs','storage.mjs','telegram.mjs','studio.mjs'];
 const parts = await Promise.all(modules.map(read));
 const sources = parts.map(text => text.replace(/^import .*;\n/gm,'').replace(/^export /gm,''));
 const images = await readdir(new URL('assets/',root));

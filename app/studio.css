@@ -277,3 +277,4 @@ dialog p { color: var(--muted); }
 .theme-frame[data-theme-id="wide"] i {clip-path:inset(22% 0)}
 .info-image:has(.theme-frame) { height:auto; max-width:320px; margin-inline:auto }
 .cast-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cast-choice{border:1px solid var(--line);border-radius:9px;overflow:hidden;cursor:pointer}.cast-choice:has(:checked){border-color:var(--accent)}.cast-choice>span:last-child{display:block;padding:8px}.cast-img{display:block;aspect-ratio:1;background-size:400% 400%}.cast-choice input{accent-color:var(--accent)}
+.series-frames{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:14px}.series-frames article{min-width:0}.series-frames img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px}.series-frames h3{margin:8px 0;font-size:16px}

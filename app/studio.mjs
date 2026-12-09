@@ -1,3 +1,4 @@
+import { campaignFrames, campaignShots, clientBrief } from './campaign.mjs';
 import { subjects, goals, treatments, quickDraft, scenarios, scenarioDraft, galleryPrompts } from './quick.mjs';
 import { allGroups, creator, editor, optics, paletteOptions, portraitFields, portraitKeys, subjectDecisions } from './catalog.mjs';
 import { buildPrompt, conflict, exampleDraft, newDraft, selectOption } from './engine.mjs';
@@ -235,13 +236,15 @@ function videoView() {
 const platformNames = {feed:['Лента · 4:5','Feed · 4:5'],stories:['Stories / Reels · 9:16','Stories / Reels · 9:16'],web:['Сайт · 16:9','Web hero · 16:9']};
 function campaignView() {
   const c = state.campaign;
+  const series=c.deliverable==='series'||c.deliverable==='both';
+  const frames=series?'<h2>Кадры серии</h2><p>На фотографиях — пример серии для одного флакона. Свои указания можно задать для каждого кадра.</p><div class="series-frames">'+campaignFrames.map(([id,title,,ratio,image])=>'<article>'+optionImage(image)+'<h3>'+title+' · '+ratio+'</h3><label class="field"><span>Пожелание к кадру</span><textarea rows="2" maxlength="800" data-frame-note="'+id+'">'+escape(c.frameNotes?.[id]||'')+'</textarea></label></article>').join('')+'</div>':'';
   return '<div class="work-grid"><div class="main-column">'+sectionIntro('Campaign Studio','Собери рекламный бриф и адаптации для площадок в одном визуальном направлении.')+
-    '<div class="input-panel">'+subjectTransfer(c)+multiline('product',c.product,'Товар','Марка, модель, отличительные детали','campaign')+
+    '<div class="input-panel"><button class="button outline" data-action="bottle-campaign">Попробовать на примере флакона</button>'+subjectTransfer(c)+multiline('product',c.product,'Товар','Марка, модель, отличительные детали','campaign')+
     multiline('audience',c.audience,'Аудитория и задача','Кому показываем и какой реакции ждём','campaign')+
     multiline('benefit',c.benefit,'Главное обещание','Одна подтверждённая характеристика товара','campaign')+
     multiline('identity',c.identity,'Правила визуальной идентичности','Фирменный цвет, упаковка, маркировка, палитра','campaign')+
     choices('campaign','deliverable','Материалы',[['series','Серия изображений'],['film','Рекламный ролик'],['both','Серия и ролик']])+
-    '<div class="tag-list">'+Object.entries(platformNames).map(([id,[name]])=>'<button class="tab '+(c.formats.includes(id)?'active':'')+'" data-action="platform" data-id="'+id+'" aria-pressed="'+c.formats.includes(id)+'">'+name+'</button>').join('')+'</div></div></div>'+promptPanel()+'</div>';
+    (c.deliverable==='series'?'':'<div class="tag-list">'+Object.entries(platformNames).map(([id,[name]])=>'<button class="tab '+(c.formats.includes(id)?'active':'')+'" data-action="platform" data-id="'+id+'" aria-pressed="'+c.formats.includes(id)+'">'+name+'</button>').join('')+'</div>')+frames+'</div></div>'+promptPanel()+'</div>';
 }
 const lessons = [
   ['identity','Сохранить внешность','Для замены фона или одежды обозначь область правки и сохрани исходное лицо. Маска позволяет сравнить защищённую область до и после. Новый ракурс требует отдельного референса и оценки сходства.','Составь бриф на замену одежды. Зафиксируй геометрию лица и попроси сравнить результат с исходником.','editor','protect','person'],
@@ -294,14 +297,9 @@ function extendedPrompt(lang) {
     film:['Ролик: вступление, раскрытие пользы продукта, финальный кадр под бренд.','Ad film: opening hook, product benefit reveal and branded end frame.']
   };
   if(c.deliverable==='series'){
-    const takes=[
-      ['Карточка товара · 1:1','Product listing · 1:1','Помести товар целиком на нейтральный фон, покажи материал и точный цвет.','Show the complete product on neutral ground with accurate material and color.'],
-      ['Рекламный пост · 4:5','Campaign post · 4:5','Покажи применение товара и выдели одну подтверждённую пользу.','Show the product in use, highlighting one substantiated benefit.'],
-      ['Вертикальная обложка · 9:16','Vertical cover · 9:16','Выдели характерную деталь. Оставь свободное поле сверху.','Feature a distinctive detail. Reserve clean headline space above.']
-    ];
-    return takes.map(([ru,title,task,instruction])=>[en?title:ru,en?'Create a campaign photograph.':'Создай рекламную фотографию.',c.creatorSubject?.[lang],c.product,c.identity,c.audience,c.benefit,line('Дополнительные площадки','Additional placements',c.formats.map(id=>platformNames[id][Number(en)]).join(', ')),en?instruction:task,en?'Use the same product, packaging and brand colors throughout the series.':'Сохрани товар, упаковку и фирменные цвета во всей серии.'].filter(Boolean).join('\n')).join('\n\n');
+    return campaignShots(c,lang).map(s=>s.prompt).join('\n\n');
   }
-  return [en?'Develop one unifying campaign concept.':'Разработай единую концепцию кампании.',
+  return [c.deliverable==='both'?campaignShots(c,lang).map(s=>s.prompt).join('\n\n'):'',en?'Develop one unifying campaign concept.':'Разработай единую концепцию кампании.',
     c.creatorSubject?.[lang],line('Товар','Product',c.product),line('Аудитория и задача','Audience and objective',c.audience),
     line('Главное обещание','Primary benefit',c.benefit),line('Визуальная идентичность','Visual identity',c.identity),
     ...(c.deliverable==='both'?Object.values(deliveries):[deliveries[c.deliverable]]).map(item=>item[Number(en)]),
@@ -327,6 +325,10 @@ function refreshPrompt() {
   container.innerHTML = currentPrompt ? summary+
     '<div class="prompt-text" tabindex="0" aria-label="Текст промпта">'+escape(currentPrompt)+'</div>' :
     '<div class="prompt-empty"><span>'+icon('spark')+'</span><strong>Здесь появится промпт</strong><p>Выбери параметры или добавь описание проекта.</p></div>';
+  if(view==='campaign'&&state.campaign.deliverable!=='film'){
+    const shots=campaignShots(state.campaign,state.lang);
+    if(shots.length)container.insertAdjacentHTML('afterbegin','<div class="tag-list">'+shots.map(s=>'<button class="button subtle" data-action="copy-shot" data-id="'+s.id+'">Копировать · '+s.title+'</button>').join('')+'<button class="button outline" data-action="client-brief">Скачать бриф заказчику · HTML</button></div>');
+  }
   for (const name of ['copy','save','export-prompt']) document.querySelector('[data-action="'+name+'"]').disabled = !currentPrompt;
 }
 function homeView() {
@@ -441,6 +443,20 @@ async function action(event) {
   if (!button) return;
   const {action:name,id,group} = button.dataset;
   switch (name) {
+    case 'bottle-campaign': {
+      if(getPrompt('ru') && !record('saved',state.campaign.product || 'Черновик кампании'))return;
+      state.campaign={product:'Флакон из янтарного стекла',audience:'Покупатели предметов для дома',benefit:'Через стекло виден уровень содержимого',identity:'Округлые плечи, матовая чёрная крышка, однотонное стекло без этикетки',formats:['feed','stories'],deliverable:'series',frameNotes:{post:'Рука ставит флакон рядом с льняным полотенцем.',cover:'Флакон внизу кадра, янтарный блик на стене.'}};
+      break;
+    }
+    case 'copy-shot': {
+      const shot=campaignShots(state.campaign,state.lang).find(s=>s.id===id);
+      if(shot) await copy(shot.prompt);
+      return;
+    }
+    case 'client-brief': {
+      const url=URL.createObjectURL(new Blob([clientBrief(state.campaign,state.lang)],{type:'text/html;charset=utf-8'}));
+      const link=document.createElement('a');link.href=url;link.download='campaign-brief-'+state.lang+'.html';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);return;
+    }
     case 'scenario': {
       const model=scenarioDraft(id);
       if(!model) return;
@@ -617,6 +633,8 @@ document.addEventListener('input',event=>{
     input.nextElementSibling.textContent = input.value.toUpperCase();
     save();
   }
+  if(input.dataset.frameNote){(state.campaign.frameNotes ||= {})[input.dataset.frameNote]=input.value;save();refreshPrompt();return;}
+  if(input.dataset.field==='deliverable'&&input.dataset.target==='campaign'){state.campaign.deliverable=input.value;save();render();return;}
   const {field,target} = input.dataset;
   if (!field) return;
   const model = target==='draft' ? draft() : state[target];

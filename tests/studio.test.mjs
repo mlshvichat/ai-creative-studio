@@ -183,3 +183,13 @@ test('gallery prompts match the prompts used for generation, reference wheel cha
   const text=buildPrompt('creator',d,'en');
   assert.match(text,/Retain wheel spoke design/);assert.match(text,/Gold wheel finish/);
 });
+
+test('client brief escapes customer input and keeps shot directions separate',async()=>{
+  const {clientBrief,campaignShots}=await import('../app/campaign.mjs');
+  const c={product:'Test <b>vase</b>',identity:'Amber',frameNotes:{post:'Linen'}};
+  const shots=campaignShots(c,'en');
+  assert.deepEqual(shots.map(s=>s.ratio),['1:1','4:5','9:16']);
+  assert.ok(shots.every(s=>s.prompt.includes('Amber')));
+  assert.deepEqual(shots.map(s=>s.prompt.includes('Linen')),[false,true,false]);
+  assert.ok(clientBrief(c,'en').includes('&lt;b&gt;vase'));assert.ok(!clientBrief(c,'en').includes('<b>vase'));
+});
