@@ -9,3 +9,47 @@ export const visualMethods=[
 export function methodText(id,mode,lang){
  return visualMethods.find(row=>row.id===id&&row.modes.includes(mode))?.recipe[lang==='en'?1:0]||'';
 }
+
+const collections = {
+ portrait: [
+ ['bw','Скульптурный монохром','Sculptural monochrome','Для студийного портрета','Переведи кадр в чёрно-белую гамму. Различи скулу, висок и линию челюсти переходами серого. Сохрани фактуру кожи в светах.','Work in black and white. Separate cheekbone, temple and jaw through tonal transitions and retain skin texture in highlights.'],
+ ['flash','Прямая вспышка','Direct flash','Для репортажа и моды','Расположи компактную вспышку на оси камеры. Покажи короткую тень на стене за героем и чёткие блики в глазах.','Place a compact flash on the camera axis. Show a short wall shadow behind the subject and crisp catchlights.'],
+ ['mirror','Двойник в зеркале','Mirror portrait','Для истории о герое','Покажи профиль напрямую, а взгляд — в зеркале. Согласуй отражение, направление взгляда и край зеркала.','Show the profile directly and reveal the eyes through a mirror. Align the reflected gaze with the mirror plane.'],
+ ['pan','Город в движении','Panned portrait','Для уличной съёмки','Веди камеру вместе с героем: глаза остаются читаемыми, фон вытягивается по направлению движения.','Pan with the subject to keep the eyes legible while the street streaks along the direction of travel.'],
+ ['window','Ночная витрина','Shop-window light','Для ночной улицы','Разверни лицо к светящейся витрине. Её прямоугольный блик читается в глазах, дальняя улица уходит в тень.','Turn the face toward a luminous shop window. Catch its rectangle in the eyes and let the street fall into shadow.'],
+ ['frost','За матовым стеклом','Frosted glass','Для силуэта и интриги','Размести матовое стекло между камерой и героем. У самого стекла контур резче; дальше форма растворяется.','Place frosted glass between camera and subject. Keep edges near the pane distinct and let distant contours diffuse.'],
+ ['door','Рамка дверного проёма','Doorway frame','Для камерного портрета','Оставь в кадре тёмные края дверного проёма. Расположи лицо в открытом просвете.','Use the dark sides of a doorway as a frame and place the face in the opening.'],
+ ['gesture','Жест у воротника','Fashion gesture','Для одежды и аксессуаров','Пальцы слегка касаются воротника. Оставь между кистью и подбородком просвет, покажи крой и фактуру.','Let the fingers brush the collar. Leave a gap beneath the chin to reveal the cut and texture.'],
+ ['foliage','Свет сквозь листву','Dappled shade','Для летнего портрета','Оставь глаза в ровном свете, а на одежду положи нерегулярные пятна света от листвы.','Keep the eyes evenly lit and scatter irregular leaf shadows over the clothing.'],
+ ['rain','Портрет за дождём','Rain on glass','Для атмосферной обложки','Покажи редкие капли на ближнем стекле. Оставь прозрачный просвет напротив глаз, удержи фокус на лице.','Place sparse droplets on foreground glass. Leave clear space over the eyes and focus on the face.'],
+ ['profile','Графичный профиль','Graphic profile','Для чёткого силуэта','Поверни голову строго в профиль. Разведи контуры носа, губ и подбородка с фоном.','Turn the head into profile and separate the nose, lips and chin from the background.'],
+ ['pastel','Пастельный высокий ключ','Pastel high key','Для светлого каталога','Собери светлую пастельную сцену. Сохрани границу светлой ткани и фона через небольшую разницу тона.','Build a high-key pastel scene. Separate pale fabric from the backdrop through a small tonal difference.'],
+ ['scale','Человек и масштаб','Architectural scale','Для портрета в интерьере','Уменьши фигуру в кадре, включи высоту помещения. Направь архитектурные линии к герою.','Make the figure small in the frame, show the ceiling height and lead architectural lines toward the subject.'],
+ ['freckles','Близкий портрет','Intimate crop','Для фактуры кожи','Сделай тесный кроп вокруг глаз и переносицы. Сохрани поры, веснушки при их наличии и естественную асимметрию.','Crop tightly around the eyes and nose bridge. Retain pores, existing freckles and natural asymmetry.'],
+ ['blinds','Полосы от жалюзи','Slatted sunlight','Для графичного портрета','Проведи параллельные полосы солнечного света через фон и плечи. Оставь ближайший глаз в светлой полосе.','Cast parallel sunlight bands across the background and shoulders. Place the near eye inside a lit band.'],
+ ['water','Отражение в воде','Water reflection','Для двойной композиции','Включи в нижнюю часть кадра отражение лица в воде. Лёгкая рябь затрагивает только отражение.','Frame the face and its reflection in water below. Let gentle ripples distort the reflection alone.']
+ ],
+ product:[
+ ['darkglass','Светлые кромки','Dark-field edges','Для стекла','Отдели стекло от тёмного фона узкими светлыми кромками. Оставь середину прозрачной.','Trace glass edges with narrow highlights against a dark field. Leave the center transparent.'],
+ ['float','Предмет в воздухе','Suspended object','Для рекламного постера','Оставь просвет под предметом и мягкую тень на поверхности ниже. Согласуй размер тени с высотой.','Suspend the object above a surface with a visible gap and a soft shadow consistent with its height.'],
+ ['diagonal','Диагональная тень','Long diagonal shadow','Для графичной рекламы','Направь жёсткий свет сбоку. Используй длинную диагональную тень как вторую форму в композиции.','Light from one side with a hard source and use the long diagonal shadow as a second shape.'],
+ ['texture','Фактура в макро','Macro texture','Для материала и отделки','Выбери участок с характерной фактурой, освети по касательной и покажи переход к соседней поверхности.','Choose a distinctive patch, rake light across the texture and include the boundary with the adjacent surface.'],
+ ['caustic','Преломлённый свет','Light caustics','Для прозрачных материалов','Расположи прозрачную деталь на камне; проведи через неё свет, чтобы на основании появился изогнутый световой рисунок.','Place a transparent element on stone and shine light through it to produce curved caustics on the base.'],
+ ['veil','Полупрозрачная вуаль','Sheer veil','Для бьюти-съёмки','Пусти полупрозрачную ткань перед краем предмета. Оставь узнаваемую часть силуэта открытой.','Drape sheer fabric across one edge of the product and keep its identifying silhouette exposed.'],
+ ['pedestal','Зеркальный пьедестал','Mirror pedestal','Для каталога','Поставь предмет на зеркало. Соедини его и отражение точно в точке контакта, сохрани геометрию основания.','Place the object on a mirror. Join it to the reflection at the contact point and preserve the base geometry.'],
+ ['row','Ритм серии','Repeated forms','Для коллекции','Повтори предмет в ряд с равными промежутками. Один экземпляр поверни для показа отличительной детали.','Repeat the product at equal intervals and rotate one unit to reveal a distinctive detail.']
+ ],
+ motion:[
+ ['wipe','Перекрытие объектива','Foreground wipe','Для перехода сцен','Проведи объект близко перед объективом до полного перекрытия. На перекрытии перейди к следующему плану.','Pass an object close to the lens until it fills the frame. Cut to the next shot during the occlusion.'],
+ ['entrance','Вход в пустой кадр','Empty-frame entrance','Для раскрытия героя','Начни с пустой композиции. Герой входит через край, останавливается в заранее оставленном месте.','Start with an empty composition. Let the subject enter from the edge and settle into reserved space.'],
+ ['match','Склейка по жесту','Match on action','Для непрерывного действия','Начни жест в общем плане и продолжи в крупном с той же фазой и направлением движения.','Begin the gesture in a wide shot and continue it in close-up with matching phase and direction.'],
+ ['rack','Перевод резкости','Rack focus','Для смены акцента','Сначала резок ближний предмет. Плавно перенеси фокус на героя за ним и задержись на его реакции.','Start focused on a foreground object. Pull focus smoothly to the subject behind it and hold on the reaction.'],
+ ['lateral','Боковое сопровождение','Lateral tracking','Для походки или движения товара','Сопровождай движение сбоку на одной дистанции. Передний план проходит быстрее дальнего, масштаб героя стабилен.','Track laterally at a constant distance. Foreground details travel faster than the background while subject scale holds.'],
+ ['overhead','Геометрия сверху','Overhead blocking','Для танца и раскладок','Поставь камеру над действием. Направь перемещения вдоль двух пересекающихся линий и заверши в точке пересечения.','Look straight down on the action. Move along two intersecting lines and finish at their crossing.'],
+ ['follow','Следование за героем','Handheld follow','Для эффекта присутствия','Следуй за героем сзади. Небольшие колебания камеры совпадают с шагами; удерживай плечи в кадре.','Follow behind the subject with slight step-synchronous handheld movement and keep the shoulders framed.'],
+ ['trail','Световой след','Motion trails','Для клипа','Оставь короткий световой след за движением рук и заверши резкой неподвижной позой.','Allow short light trails to follow the moving hands and finish on a sharp still pose.']
+ ]
+};
+for(const [family,entries] of Object.entries(collections)){
+ entries.forEach(([id,ru,en,use,russian,english],i)=>visualMethods.push({id,ru,en,use,family,asset:'look-'+family+'-'+i,modes:family==='portrait'?['creator','shoot']:family==='motion'?['video']:['creator'],recipe:[russian,english]}));
+}

@@ -210,9 +210,12 @@ function showStep(id) {
 }
 const sectionIntro = (title,text) => '<div class="section-intro"><h1>'+title+'</h1><p>'+text+'</p></div>';
 function methodPicker(mode,model){
-  const cards=visualMethods.map((m,i)=>m.modes.includes(mode)?'<button class="home-tile" aria-pressed="'+(model.method===m.id)+'" data-action="method" data-id="'+m.id+'">'+optionImage('method-'+i)+'<strong>'+(model.method===m.id?'✓ ':'')+m.ru+'</strong><small>'+m.en+' · '+m.use+'</small></button>':'').join('');
-  const chosen=methodText(model.method,mode,'ru');
-  return '<section class="directions"><h2>Визуальный почерк</h2><div class="home-grid">'+cards+'</div>'+(chosen?'<p>'+chosen+'</p><button class="button subtle" data-action="method" data-id="">Убрать приём</button>':'')+'</section>';
+  const rows=visualMethods.map((m,i)=>({...m,asset:m.asset||'method-'+i,family:m.family||'base'})).filter(m=>m.modes.includes(mode));
+  const card=m=>'<button class="home-tile" data-look-family="'+m.family+'" aria-pressed="'+(model.method===m.id)+'" data-action="method" data-id="'+m.id+'">'+optionImage(m.asset)+'<strong>'+(model.method===m.id?'✓ ':'')+m.ru+'</strong><small>'+m.en+' · '+m.use+'</small></button>';
+  const chosen=rows.find(m=>m.id===model.method);
+  const featured=[...new Set([chosen,rows[0],rows.find(m=>m.family!=='base'),rows.at(-1)].filter(Boolean))];
+  const labels={base:'Основы',portrait:'Портрет',product:'Предмет',motion:'Движение и монтаж'};
+  return '<section class="directions"><h2>Визуальный почерк</h2><div class="home-grid">'+featured.map(card).join('')+'</div><details><summary>Все направления · '+rows.length+'</summary><label class="field"><span>Поиск по названию или задаче</span><input type="search" data-look-search></label><label class="field"><span>Категория</span><select data-look-filter><option value="">Все</option>'+[...new Set(rows.map(m=>m.family))].map(k=>'<option value="'+k+'">'+labels[k]+'</option>').join('')+'</select></label><p role="status" data-look-count></p><div class="home-grid">'+rows.map(card).join('')+'</div></details>'+(chosen?'<p>'+chosen.recipe[0]+'</p><button class="button subtle" data-action="method" data-id="">Убрать приём</button>':'')+'</section>';
 }
 function shootView(){
  const s=state.shoot;
@@ -691,6 +694,15 @@ document.addEventListener('keydown',event=>{
 modal.addEventListener('input',previewQuick);
 document.addEventListener('input',event=>{
   const input=event.target;
+  if(input.matches('[data-look-search],[data-look-filter]')){
+    const root=input.closest('details'),q=root.querySelector('[data-look-search]').value.trim().toLocaleLowerCase(),family=root.querySelector('[data-look-filter]').value;
+    let count=0;
+    for(const card of root.querySelectorAll('[data-look-family]')){
+      card.hidden=!!(family&&family!==card.dataset.lookFamily)||!card.textContent.toLocaleLowerCase().includes(q);
+      if(!card.hidden)count++;
+    }
+    root.querySelector('[data-look-count]').textContent=count?'Найдено: '+count:'Подходящих направлений нет.';return;
+  }
   if(input.id==='library-search'){librarySearch=input.value;filterLibrary();return;}
   if (input.dataset.color!==undefined) {
     state.mood.colors[Number(input.dataset.color)] = input.value;
