@@ -188,7 +188,6 @@ export function subjectPlan(model, en=false) {
   const lines=[ref?(en?'Use the subject reference as the starting point':'Возьми объект с исходного фото за основу'):(en?'Create an original subject from scratch':'Создай новый объект с нуля')];
   rows.forEach(([ru,english,a,b,c,d],i)=>{
     let value=picks[i] || (ref?'keep':'auto');
-    if(subject==='vehicle' && i===4 && !picks[i] && ['a','b'].includes(picks[3])) value=picks[3];
     if(subject==='vehicle' && i===3){
       if(value==='keep'&&ref) lines.push(en?'Retain wheel spoke design':'Сохрани рисунок спиц');
       if(value==='a'||value==='b') lines.push(value==='a'?(en?'Multi-spoke wheels':'Многоспицевые диски'):(en?'Five-spoke wheels':'Пятиспицевые диски'));

@@ -170,7 +170,7 @@ function subjectPanel(model,subject) {
   const picks=model.subjectPlans?.[subject] || {};
   const select=(key,label,options,selected)=>'<label class="field"><span>'+label+'</span><select data-decision="'+key+'" data-topic="'+subject+'">'+options.map(([id,title])=>'<option value="'+id+'" '+(id===selected?'selected':'')+'>'+title+'</option>').join('')+'</select></label>';
   const ref=picks.source==='ref';
-  const rows=subjectDecisions[subject].map(([label,,a,,b],i)=>select(i,subject==='vehicle'&&i===3?'Рисунок спиц':label,[...(ref?[['keep','Сохранить по фото']]:[]),['auto','На усмотрение генератора'],['a',subject==='vehicle'&&i===3?'Много спиц':a],['b',subject==='vehicle'&&i===3?'Пять спиц':b]],picks[i] || (subject==='vehicle'&&i===4&&['a','b'].includes(picks[3])?picks[3]:ref?'keep':'auto')));
+  const rows=subjectDecisions[subject].map(([label,,a,,b],i)=>select(i,subject==='vehicle'&&i===3?'Рисунок спиц':label,[...(ref?[['keep','Сохранить по фото']]:[]),['auto','Не менять / по задаче'],['a',subject==='vehicle'&&i===3?'Много спиц':a],['b',subject==='vehicle'&&i===3?'Пять спиц':b]],picks[i] || (ref?'keep':'auto')));
   return select('source','Откуда берём объект?',[['','Выбери источник'],['new','Создать с нуля'],['ref','Взять за основу фото']],picks.source || '')+(picks.source?rows.join(''):'')+(ref?'<p>Приложи исходное фото вместе с промптом в генераторе.</p>':'');
 }
 function castingPanel(model, quick=false) {
@@ -388,8 +388,17 @@ function refreshPrompt() {
   for (const name of ['copy','save','export-prompt']) document.querySelector('[data-action="'+name+'"]').disabled = !currentPrompt;
 }
 function homeView() {
-  const items=[['creator','Создать изображение','object'],['editor','Редактировать фото','person'],['video','Создать видео','land'],['moodboard','Собрать мудборд','form']];
-  return sectionIntro('Что хочешь получить?','Открой кадр, посмотри промпт и сделай свой вариант.')+'<div class="home-grid">'+scenarios.map(([id,label])=>'<button class="home-tile" data-action="scenario" data-id="'+id+'">'+optionImage('scenario-'+id)+'<strong>'+label+'</strong></button>').join('')+'</div><h2>Инструменты студии</h2>'+'<div class="home-grid">'+items.map(([id,label,asset])=>'<button class="home-tile" data-action="nav" data-id="'+id+'">'+optionImage(asset)+'<strong>'+label+'</strong><small>'+sections[id][0]+'</small></button>').join('')+'</div><nav class="home-links">'+[['home','Главная'],['saved','Проекты'],['favorites','Промпты'],['academy','Обучение']].map(([id,label])=>'<button class="tab" data-action="home-link" data-id="'+id+'">'+label+'</button>').join('')+'</nav>';
+  const starts=[
+    ['creator','Создать изображение','С нуля или по референсу','scenario-cover','spark'],
+    ['editor','Изменить готовое фото','Точечная правка без потери принятого','listing-edit','edit'],
+    ['shoot','Собрать фотосессию','Один герой и одежда во всей серии','shoot-1','camera']
+  ];
+  const resources=[['video','Видео','video'],['campaign','Кампания','campaign'],['moodboard','Мудборд','mood'],['camera','Камера','camera'],['library','Проекты','library'],['academy','Обучение','academy']];
+  return '<section class="home-hero"><div class="home-hero-copy"><span class="eyebrow">AI Creative Studio</span><h1>Профессиональный промпт<br>без сложных формулировок</h1><p>Ты выбираешь объект, свет, камеру и настроение по примерам. Студия собирает решения в точный промпт и проверяет противоречия.</p><div class="tag-list"><button class="button primary" data-action="nav" data-id="creator">Создать первый кадр '+icon('arrow')+'</button><button class="button outline" data-action="quick">Быстрый режим</button></div></div><div class="home-hero-mark"><img src="assets/mark.svg" alt=""><span>Выбирай как арт-директор.<br>Получай как промпт-инженер.</span></div></section>'+
+  '<section class="home-start"><div class="section-heading"><div><span class="eyebrow">Начало работы</span><h2>Что хочешь сделать?</h2></div><span class="count">3 понятных сценария</span></div><div class="start-grid">'+starts.map(([id,title,text,asset,symbol],i)=>'<button class="start-card" data-action="nav" data-id="'+id+'"><span class="start-number">0'+(i+1)+'</span>'+optionImage(asset)+'<span class="start-copy"><b>'+icon(symbol)+title+'</b><small>'+text+'</small></span>'+icon('arrow')+'</button>').join('')+'</div></section>'+
+  '<section class="how-strip"><span><b>1</b> Выбери задачу</span><i></i><span><b>2</b> Сравни варианты на картинках</span><i></i><span><b>3</b> Скопируй готовый промпт</span></section>'+
+  '<section class="home-showcase"><div class="section-heading"><div><span class="eyebrow">Можно начать с примера</span><h2>Готовые направления</h2><p>Открой пример, посмотри профессиональный промпт и замени объект на свой.</p></div></div><div class="home-grid">'+scenarios.map(([id,label])=>'<button class="home-tile" data-action="scenario" data-id="'+id+'">'+optionImage('scenario-'+id)+'<strong>'+label+'</strong><small>Посмотреть промпт →</small></button>').join('')+'</div></section>'+
+  '<section class="home-resources"><div class="section-heading"><div><span class="eyebrow">Вся студия</span><h2>Инструменты производства</h2></div></div><div class="resource-grid">'+resources.map(([id,label,symbol])=>'<button data-action="nav" data-id="'+id+'">'+icon(symbol)+'<span>'+label+'</span>'+icon('arrow')+'</button>').join('')+'</div></section>';
 }
 function comparisonChoices(key,subject) {
   const group=groupById(key);
@@ -761,8 +770,8 @@ document.addEventListener('change',event=>{
     const quick=modal.contains(input);
     const plans=quick?quickPlans:(draft().subjectPlans ||= {});
     const picks=plans[topic] ||= {};
-    if(topic==='vehicle'&&decision==='3'&&!picks[4]) picks[4]=['a','b'].includes(picks[3])?picks[3]:picks.source==='ref'?'keep':'auto';
     picks[decision]=input.value;
+    (picks._explicit ||= {})[decision]=true;
     if(quick){updateQuickCasting();previewQuick();}else{save();render();}
     return;
   }

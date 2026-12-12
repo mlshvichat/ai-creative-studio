@@ -79,6 +79,9 @@ test('local repository restores project settings and recovers from invalid JSON'
   state.progress.light = true;
   assert.equal(repository.save(state),true);
   assert.deepEqual(repository.load(),state);
+  state.drafts.creator.subjectPlans={vehicle:{source:'new',3:'a',4:'a'}};
+  repository.save(state);
+  assert.equal(repository.load().drafts.creator.subjectPlans.vehicle[4],undefined);
   values.set('creative-studio.v1','{');
   assert.deepEqual(repository.load().drafts.creator,newDraft());
   delete globalThis.localStorage;
@@ -177,11 +180,15 @@ test('all six subject briefs isolate the source, preserved attributes and replac
 
 test('gallery prompts match the prompts used for generation, reference wheel changes stay independent',async()=>{
   const {galleryPrompts,scenarios,scenarioDraft}=await import('../app/quick.mjs');
+  const {subjectPlan}=await import('../app/catalog.mjs');
   for(const [id] of scenarios) assert.equal(buildPrompt('creator',scenarioDraft(id),'en'),galleryPrompts[id]);
-  const d=scenarioDraft('dealer');d.brief=d.briefEn='';
-  d.subjectPlans={vehicle:{source:'ref',3:'keep',4:'a'}};
+  assert.ok(!scenarios.some(([id])=>id==='dealer'));
+  const d=newDraft();d.options={subject:['vehicle']};d.subjectPlans={vehicle:{source:'ref',3:'keep',4:'a'}};
   const text=buildPrompt('creator',d,'en');
   assert.match(text,/Retain wheel spoke design/);assert.match(text,/Gold wheel finish/);
+  const neutral={options:{subject:['vehicle']},subjectPlans:{vehicle:{source:'new',3:'a'}}};
+  assert.match(subjectPlan(neutral,true).join('\n'),/Multi-spoke wheels/);
+  assert.doesNotMatch(subjectPlan(neutral,true).join('\n'),/Gold/);
 });
 
 test('client brief escapes customer input and keeps shot directions separate',async()=>{
