@@ -80,7 +80,8 @@ function referenceMap(s,en){
 
 function locks(s,en){
  const strict=en?'Keep facial landmarks, asymmetry, apparent age and body proportions stable. Do not beautify, average, slim, rejuvenate or redesign the subject.':'Зафиксируй черты, естественную асимметрию, реальный возраст и пропорции тела. Не приукрашивай, не усредняй, не стройни, не омолаживай и не передизайнивай героя.';
- return [pick(shootSettings.face,s.settings?.face,en),pick(shootSettings.outfit,s.settings?.outfit,en),pick(shootSettings.hair,s.settings?.hair,en),pick(shootSettings.accessories,s.settings?.accessories,en),strict];
+ const unknown=en?'If an assigned reference does not show a required detail, do not invent it. Request the missing reference before generation.':'Если назначенный референс не показывает нужную деталь, не додумывай её. Сначала запроси недостающий референс.';
+ return [pick(shootSettings.face,s.settings?.face,en),pick(shootSettings.outfit,s.settings?.outfit,en),pick(shootSettings.hair,s.settings?.hair,en),pick(shootSettings.accessories,s.settings?.accessories,en),strict,unknown];
 }
 
 export function anchorPrompt(s,lang='ru'){

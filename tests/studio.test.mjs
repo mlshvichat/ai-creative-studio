@@ -225,7 +225,7 @@ test('portrait production requires role-specific references and an approved anch
  const anchor=anchorPrompt(s,'en');
  for(const phrase of ['IDENTITY · face.jpg','WARDROBE · look.jpg','BODY · body.jpg','APPROVED ANCHOR · approved.webp','do not proceed'])assert.ok(anchor.includes(phrase));
  const prompt=shootPrompts(s,'en')[0].text;
- for(const phrase of ['LOCKED ATTRIBUTES','HIGHER PRIORITY THAN STYLE','button count','ALLOWED CHANGES','ACCEPTANCE TEST'])assert.ok(prompt.includes(phrase));
+ for(const phrase of ['LOCKED ATTRIBUTES','HIGHER PRIORITY THAN STYLE','button count','do not invent it','ALLOWED CHANGES','ACCEPTANCE TEST'])assert.ok(prompt.includes(phrase));
 });
 
 test('repair prompt changes only failed criteria and locks accepted work',async()=>{
@@ -249,4 +249,5 @@ test('visual methods produce bilingual instructions only in supported modes',asy
  const d=newDraft();d.method='layers';
  assert.match(buildPrompt('creator',d,'en'),/foreground/);
  assert.equal(buildPrompt('editor',d,'en'),'');
+ assert.match(methodText('observed','shoot','en'),/Do not invent an occupation or random props/);
 });
