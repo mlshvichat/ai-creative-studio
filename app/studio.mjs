@@ -746,7 +746,12 @@ document.addEventListener('change',event=>{
     const id=Number(input.dataset.frame), key=input.dataset.shootIssue;
     const list=(state.shoot.issues ||= {})[id] ||= [];
     state.shoot.issues[id]=input.checked?[...new Set([...list,key])]:list.filter(item=>item!==key);
-    save();render();return;
+    save();
+    const details=input.closest('details'),count=state.shoot.issues[id].length;
+    const summary=details?.querySelector('summary'),button=details?.querySelector('[data-action="shoot-repair"]');
+    if(summary)summary.textContent='Проверить результат'+(count?' · проблем: '+count:'');
+    if(button){button.disabled=!count;button.classList.toggle('primary',!!count);button.classList.toggle('subtle',!count);}
+    return;
   }
   if(input.dataset.shootSetting){const id=input.dataset.frame;
     const obj=id===''?state.shoot.settings:(state.shoot.frames[id] ||= {});
