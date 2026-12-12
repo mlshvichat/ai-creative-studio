@@ -216,6 +216,32 @@ test('portrait series keeps shared reference rules in every shot and isolates di
  }
 });
 
+test('portrait production requires role-specific references and an approved anchor',async()=>{
+ const {freshShoot,shootReadiness,anchorPrompt,shootPrompts}=await import('../app/shoot.mjs');
+ const s=freshShoot();
+ assert.deepEqual(shootReadiness(s).map(x=>x.level),['error','error','warn','warn']);
+ Object.assign(s,{identityFile:'face.jpg',wardrobeFile:'look.jpg',bodyFile:'body.jpg',anchorFile:'approved.webp'});
+ assert.ok(shootReadiness(s).every(x=>x.level==='ok'));
+ const anchor=anchorPrompt(s,'en');
+ for(const phrase of ['IDENTITY · face.jpg','WARDROBE · look.jpg','BODY · body.jpg','APPROVED ANCHOR · approved.webp','do not proceed'])assert.ok(anchor.includes(phrase));
+ const prompt=shootPrompts(s,'en')[0].text;
+ for(const phrase of ['LOCKED ATTRIBUTES','HIGHER PRIORITY THAN STYLE','button count','ALLOWED CHANGES','ACCEPTANCE TEST'])assert.ok(prompt.includes(phrase));
+});
+
+test('repair prompt changes only failed criteria and locks accepted work',async()=>{
+ const {freshShoot,repairPrompt}=await import('../app/shoot.mjs');
+ const s=freshShoot();Object.assign(s,{identityFile:'face.jpg',anchorFile:'approved.webp'});
+ s.issues={2:['identity','hands']};
+ const repair=repairPrompt(s,2,'en');
+ assert.match(repair,/Locally correct/);
+ assert.match(repair,/facial geometry/);
+ assert.match(repair,/hand and finger anatomy/);
+ assert.match(repair,/LOCK EVERYTHING ALREADY ACCEPTED/);
+ assert.match(repair,/Wardrobe/);
+ assert.doesNotMatch(repair,/Correct only light direction/);
+ assert.equal(repairPrompt(s,1,'en'),'');
+});
+
 test('visual methods produce bilingual instructions only in supported modes',async()=>{
  const {methodText,visualMethods}=await import('../app/methods.mjs');
  for(const m of visualMethods) for(const lang of ['ru','en']) for(const mode of ['creator','shoot','video'])

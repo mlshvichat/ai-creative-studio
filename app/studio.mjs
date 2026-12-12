@@ -1,5 +1,5 @@
 import { visualMethods, methodText } from './methods.mjs';
-import { shootFrames, shootSettings, frameSettings, shootPrompts } from './shoot.mjs';
+import { shootFrames, shootSettings, frameSettings, shootPrompts, anchorPrompt, repairPrompt, shootReadiness, qualityAxes } from './shoot.mjs';
 import { editAreas, sizes, exercises, timedBeats } from './workshop.mjs';
 import { campaignFrames, campaignShots, clientBrief } from './campaign.mjs';
 import { subjects, goals, treatments, quickDraft, scenarios, scenarioDraft, galleryPrompts } from './quick.mjs';
@@ -222,9 +222,19 @@ function shootView(){
  const controls=(fields,values,id='')=>Object.entries(fields).filter(([key])=>id!==4||key==='hands').map(([key,[label,...opts]])=>'<label class="field"><span>'+label+'</span><select data-shoot-setting="'+key+'" data-frame="'+id+'">'+opts.map(([name],i)=>'<option value="'+i+'" '+(i===(values[key]||0)?'selected':'')+'>'+name+'</option>').join('')+'</select></label>').join('');
  const cards=shootFrames.map(([title],id)=>{
    const selected=s.selected.includes(id);
-   return '<article><button class="home-tile" aria-pressed="'+selected+'" data-action="shoot-frame" data-id="'+id+'">'+optionImage('shoot-'+id)+'<strong>'+(selected?'✓ ':'')+title+'</strong></button>'+(selected?'<details><summary>Режиссура кадра</summary>'+controls(frameSettings,s.frames[id]||{},id)+'</details>':'')+'</article>';
+   const issues=s.issues?.[id]||[];
+   const qc='<div class="quality-grid">'+Object.entries(qualityAxes).map(([key,axis])=>'<label class="quality-check"><input type="checkbox" data-shoot-issue="'+key+'" data-frame="'+id+'" '+(issues.includes(key)?'checked':'')+'> <span>'+axis[0]+'</span></label>').join('')+'</div>';
+   return '<article><button class="home-tile" aria-pressed="'+selected+'" data-action="shoot-frame" data-id="'+id+'">'+optionImage('shoot-'+id)+'<strong>'+(selected?'✓ ':'')+title+'</strong></button>'+(selected?'<details><summary>Режиссура кадра</summary>'+controls(frameSettings,s.frames[id]||{},id)+'</details><details><summary>Проверить результат'+(issues.length?' · проблем: '+issues.length:'')+'</summary><p class="muted">Отметь только то, что получилось неправильно.</p>'+qc+'<button class="button '+(issues.length?'primary':'subtle')+'" data-action="shoot-repair" data-id="'+id+'" '+(issues.length?'':'disabled')+'>Копировать точечное исправление</button></details>':'')+'</article>';
  }).join('');
- return '<div class="work-grid"><div class="main-column">'+sectionIntro('Фотосессия по референсу','Выбери до пяти кадров. Лицо, одежда и свет задаются один раз для всей серии.')+'<section class="input-panel"><label class="field"><span>Исходное фото</span><input type="file" id="shoot-photo" accept="image/*"></label><p>'+escape(s.file||'Для ростовой серии подойдёт фото, где виден весь комплект одежды.')+'</p><p>Здесь сохраняется имя файла. При генерации приложи оригинал к каждому запросу.</p><details open><summary>Герой и свет серии</summary>'+controls(shootSettings,s.settings)+'</details></section>'+methodPicker('shoot',s)+'<section class="input-panel"><h2>Кадры · '+s.selected.length+' из 5</h2><div class="series-frames">'+cards+'</div></section></div>'+promptPanel()+'</div>';
+ const upload=(id,label,hint,file)=>'<label class="reference-slot '+(file?'ready':'')+'"><span><b>'+label+'</b><small>'+hint+'</small></span><i>'+(file?escape(file):'Добавить')+'</i><input type="file" id="'+id+'" accept="image/*"></label>';
+ const readiness=shootReadiness(s);
+ const checks='<div class="readiness">'+readiness.map(item=>'<p class="'+item.level+'"><span>'+(item.level==='ok'?'✓':item.level==='error'?'!':'•')+'</span>'+escape(item.text)+'</p>').join('')+'</div>';
+ return '<div class="work-grid"><div class="main-column">'+sectionIntro('Портретная серия с контролем сходства','Профессиональный процесс: закрепи человека и одежду, утверди опорный кадр, затем собирай серию и исправляй только неудачные детали.')+
+ '<section class="input-panel workflow-panel"><div class="section-heading"><div><h2>1. Карта референсов</h2><p>Один файл — одна роль. Так генератор не смешивает лицо, одежду и телосложение.</p></div><span class="count">Reference Control</span></div><div class="reference-slots">'+
+ upload('shoot-identity','Лицо · обязательно','Анфас или лёгкие 3/4',s.identityFile||s.file)+upload('shoot-wardrobe','Одежда','Ростовой кадр, виден весь комплект',s.wardrobeFile)+upload('shoot-body','Телосложение','Рост, объём и пропорции',s.bodyFile)+upload('shoot-anchor','Утверждённый anchor','Первый удачный кадр серии',s.anchorFile)+'</div>'+checks+
+ '<label class="field"><span>Где будешь генерировать</span><select data-field="generator" data-target="shoot"><option value="chatgpt" '+(s.generator==='chatgpt'?'selected':'')+'>ChatGPT Images</option><option value="nano" '+(s.generator==='nano'?'selected':'')+'>Nano Banana / Gemini</option><option value="universal" '+(s.generator==='universal'?'selected':'')+'>Другой генератор</option></select></label><details open><summary>Герой, одежда и свет серии</summary>'+controls(shootSettings,s.settings)+'</details></section>'+ 
+ '<section class="input-panel anchor-panel"><div><span class="eyebrow">Этап 1</span><h2>Сначала утверди опорный кадр</h2><p>Нейтральный поясной портрет проще проверить на сходство. Только после этого используй его как anchor для остальных ракурсов.</p></div><button class="button primary" data-action="shoot-anchor-copy">Копировать промпт anchor</button></section>'+methodPicker('shoot',s)+
+ '<section class="input-panel"><span class="eyebrow">Этап 2</span><h2>Кадры серии · '+s.selected.length+' из 5</h2><p class="muted">Каждый промпт получает карту референсов, неизменяемые признаки и критерии приёмки.</p><div class="series-frames">'+cards+'</div></section></div>'+promptPanel()+'</div>';
 }
 function cameraView() {
   const groups = [groupById('camera'),...optics];
@@ -374,7 +384,7 @@ function refreshPrompt() {
     const shots=campaignShots(state.campaign,state.lang);
     if(shots.length)container.insertAdjacentHTML('afterbegin','<div class="tag-list">'+shots.map(s=>'<button class="button subtle" data-action="copy-shot" data-id="'+s.id+'">Копировать · '+s.title+'</button>').join('')+'<button class="button outline" data-action="client-brief">Скачать бриф заказчику · HTML</button></div>');
   }
-  if(view==='shoot' && currentPrompt)container.insertAdjacentHTML('afterbegin','<div class="tag-list">'+shootPrompts(state.shoot,state.lang).map(f=>'<button class="button outline" data-action="shoot-copy" data-id="'+f.id+'">Копировать · '+f.title+'</button>').join('')+'</div>');
+  if(view==='shoot' && currentPrompt)container.insertAdjacentHTML('afterbegin','<div class="tag-list"><button class="button primary" data-action="shoot-anchor-copy">1. Опорный кадр</button>'+shootPrompts(state.shoot,state.lang).map(f=>'<button class="button outline" data-action="shoot-copy" data-id="'+f.id+'">'+(state.shoot.anchorFile?'Серия':'После anchor')+' · '+f.title+'</button>').join('')+'</div>');
   for (const name of ['copy','save','export-prompt']) document.querySelector('[data-action="'+name+'"]').disabled = !currentPrompt;
 }
 function homeView() {
@@ -510,7 +520,9 @@ async function action(event) {
       if(!chosen.includes(n)&&chosen.length>=5){notify('Чтобы заменить кадр, сначала сними выбор с одного из пяти.');return;}
       state.shoot.selected=chosen.includes(n)?chosen.filter(i=>i!==n):[...chosen,n];break;
     }
+    case 'shoot-anchor-copy': {await copy(anchorPrompt(state.shoot,state.lang));return;}
     case 'shoot-copy': {const f=shootPrompts(state.shoot,state.lang).find(f=>f.id===Number(id));if(f)await copy(f.text);return;}
+    case 'shoot-repair': {const text=repairPrompt(state.shoot,Number(id),state.lang);if(text)await copy(text);return;}
     case 'scenario': {
       const model=scenarioDraft(id);
       if(!model) return;
@@ -726,7 +738,16 @@ document.addEventListener('input',event=>{
 });
 document.addEventListener('change',event=>{
   const input=event.target;
-  if(input.id==='shoot-photo'){if(input.files[0]){state.shoot.file=input.files[0].name;save();render();}return;}
+  const shootFiles={
+    'shoot-photo':'identityFile','shoot-identity':'identityFile','shoot-wardrobe':'wardrobeFile','shoot-body':'bodyFile','shoot-anchor':'anchorFile'
+  };
+  if(shootFiles[input.id]){if(input.files[0]){state.shoot[shootFiles[input.id]]=input.files[0].name;save();render();}return;}
+  if(input.dataset.shootIssue){
+    const id=Number(input.dataset.frame), key=input.dataset.shootIssue;
+    const list=(state.shoot.issues ||= {})[id] ||= [];
+    state.shoot.issues[id]=input.checked?[...new Set([...list,key])]:list.filter(item=>item!==key);
+    save();render();return;
+  }
   if(input.dataset.shootSetting){const id=input.dataset.frame;
     const obj=id===''?state.shoot.settings:(state.shoot.frames[id] ||= {});
     obj[input.dataset.shootSetting]=Number(input.value);save();refreshPrompt();return;}

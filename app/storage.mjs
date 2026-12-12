@@ -15,7 +15,7 @@ export const repository = {
     try {
       const saved = JSON.parse(localStorage.getItem(key));
       if (saved?.version !== 1) return initial;
-      return {...initial, ...saved, drafts:{...initial.drafts,...saved.drafts}};
+      return {...initial, ...saved, shoot:{...initial.shoot,...saved.shoot,settings:{...initial.shoot.settings,...saved.shoot?.settings},frames:{...initial.shoot.frames,...saved.shoot?.frames},issues:{...initial.shoot.issues,...saved.shoot?.issues}},drafts:{...initial.drafts,...saved.drafts}};
     } catch { return initial; }
   },
   save(state) {
