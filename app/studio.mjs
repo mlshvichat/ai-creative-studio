@@ -100,8 +100,9 @@ const placeholders = {
 
 function navigation() {
   const links = keys => keys.map(id => {
-    const [title,,symbol] = sections[id];
-    return '<button class="nav-item '+(view===id?'active':'')+'" data-action="nav" data-id="'+id+'" '+(view===id?'aria-current="page"':'')+'>'+icon(symbol)+'<span>'+title+'</span></button>';
+    const [title,plain,symbol] = sections[id];
+    const label=id==='home'?title:plain;
+    return '<button class="nav-item '+(view===id?'active':'')+'" data-action="nav" data-id="'+id+'" '+(view===id?'aria-current="page"':'')+'>'+icon(symbol)+'<span>'+label+'</span></button>';
   }).join('');
   return '<aside class="sidebar '+(menuOpen?'menu-open':'')+'" aria-label="Инструменты студии"><button class="brand" data-action="nav" data-id="home"><img src="assets/mark.svg" alt=""><span>AI Creative<br><strong>Studio</strong></span></button><div class="nav-group"><div class="nav-label">Инструменты</div>'+links(['home','creator','shoot','editor','moodboard','camera','video','campaign'])+'</div><div class="nav-group"><div class="nav-label">Ресурсы</div>'+links(['library','academy'])+'</div><div class="sidebar-foot"><span class="status-light"></span> Локальная студия</div></aside>';
 }
